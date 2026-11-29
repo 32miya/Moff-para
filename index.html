@@ -334,7 +334,12 @@ const $=s=>document.querySelector(s);
    FIREBASE_CONFIG が空なら「テスト通信モード」：同じ端末・同じブラウザの別タブ同士で通信できる（URLの末尾に #p2 などをつけると別プレイヤー）
 */
 const FIREBASE_CONFIG = {
-  // ここに Firebase の設定（apiKey など）を貼る
+  apiKey: "AIzaSyCqoi3faHDj3B8vZxXJdyCR1Bzo9_3_mqM",
+  authDomain: "moff-para.firebaseapp.com",
+  projectId: "moff-para",
+  storageBucket: "moff-para.firebasestorage.app",
+  messagingSenderId: "817152098289",
+  appId: "1:817152098289:web:7e467c1a28136905580e50",
 };
 const FB_VER='10.12.2';
 const SLOT=(location.hash.match(/^#p(\d)$/)||[])[1]||'';
@@ -411,7 +416,7 @@ const NET=(()=>{
       const impl=Object.keys(FIREBASE_CONFIG).length?await firebase():mock();
       api.mode=Object.keys(FIREBASE_CONFIG).length?'online':'test';
       Object.assign(api,impl);await api.init();api.ready=true;
-    }catch(e){console.warn('NET',e);api.mode='off';api.ready=false}
+    }catch(e){console.warn('NET',e);api.mode='off';api.ready=false;api.err=String(e&&e.code||e)}
     return api.ready;
   };
   return api;
@@ -1066,7 +1071,7 @@ function publishSoon(force){if(!NET.ready||!S)return;const now=Date.now();const 
 let evBuf=0,evTimer=null;
 function gainAcorn(n){S.acorns+=n;N().evMine[weekId()]=(N().evMine[weekId()]||0)+n;evBuf+=n;if(NET.ready&&!evTimer)evTimer=setTimeout(()=>{const b=Math.min(60,evBuf);evBuf=0;evTimer=null;NET.eventAdd(weekId(),b).catch(()=>{})},20000)}
 function diary(t){N().diary.unshift({t,at:Date.now()});N().diary=N().diary.slice(0,40)}
-function netOk(){if(!NET.ready){toast('つうしん できないよ（オフライン）');return false}return true}
+function netOk(){if(!NET.ready){toast('つうしん できないよ'+(NET.err?'（'+NET.err+'）':''));return false}return true}
 
 /* ---------- 受信箱 ---------- */
 let INBOX=[];
@@ -1123,7 +1128,7 @@ function friends(){
   }else{
     const fl=Object.entries(N().friends);
     const html=tabs+(NET.ready?`<div class="fl" style="justify-content:space-between">あなたの コード<b style="font-size:18px;letter-spacing:2px">${NET.code}</b><button id="cpCode" style="padding:6px 10px;font-size:11px">コピー</button></div>
-      <div style="display:flex;gap:6px;margin-bottom:8px"><input id="addCode" maxlength="6" placeholder="ともだちの コード" style="margin:0;font-size:15px;text-transform:uppercase"><button id="addBtn" style="flex:none;padding:8px 12px;font-size:12px">しんせい</button></div>`:'<p>オフラインです</p>')+
+      <div style="display:flex;gap:6px;margin-bottom:8px"><input id="addCode" maxlength="6" placeholder="ともだちの コード" style="margin:0;font-size:15px;text-transform:uppercase"><button id="addBtn" style="flex:none;padding:8px 12px;font-size:12px">しんせい</button></div>`:`<p>つうしん できません<br><small style="font-size:10px">${esc(NET.err||'')}</small></p>`)+
       (fl.length?'<div class="menuScroll" style="max-height:30vh">'+fl.map(([u,f])=>`<button data-u="${u}"><b>🧸</b><div>${esc(f.name)}<small>${heartStr(f.love||0)}</small></div></button>`).join('')+'</div>':'<p style="font-size:12px">コードを おしえあって ともだちに なろう！<br>🌳ひろば でも ともだちを さがせるよ</p>')+
       (NET.mode==='test'?'<p style="font-size:10px;color:#8a5a33">テスト通信モード：おなじ ブラウザの べつタブ（URLの さいごに #p2）と つうしん できます</p>':'');
     menu('💌 ともだち',html,[{i:'👌',t:'とじる'}]);
