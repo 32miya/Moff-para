@@ -845,14 +845,16 @@ function render(){
   const f=pickFace(), st=stg();
   let src=IMG[curKey()], badge='';
   const wl=weakLv();
-  if(wl){src=IMG[wl>=2?'critical':'weak'];badge=wl>=2?'⚠️':''}
+  const xp=facePre(), ownWeak=wl&&xp&&xp.startsWith('x_');
+  if(ownWeak){src=IMG[xp+(wl>=2?'sleep':'cry')];badge=wl>=2?'⚠️':'💦'}
+  else if(wl){src=IMG[wl>=2?'critical':'weak'];badge=wl>=2?'⚠️':''}
   else if(faceImg(f))src=IMG[faceImg(f)];
-  if(!faceImg(f)&&f!=='idle'&&f!=='side'&&f!=='back')badge=BADGE[f]||'';
+  if(!wl&&!faceImg(f)&&f!=='idle'&&f!=='side'&&f!=='back')badge=BADGE[f]||'';
   if(wl){}else if(S.sick&&!S.sleeping)badge='🤒';else if(S.tangle>Date.now()&&!badge)badge='🌀';
   if(!evoBusy){const w=$('#mofuWrap');if(w.classList.contains('silh')||w.classList.contains('evo'))w.classList.remove('silh','evo')}
   if(evoBusy&&S.weakMin>=720)return;
   const m=$('#mofu'); const url=recolorURL(src,petShift(),render); if(m.dataset.s!==url){m.src=url;m.dataset.s=url}
-  m.style.filter=(f==='sleep'&&!faced()?'brightness(.85) ':'')+(S.sick?'saturate(.7) ':'')+'drop-shadow(0 2px 2px #0002)';
+  m.style.filter=(ownWeak?(wl>=2?'saturate(.35) brightness(.85) ':'saturate(.6) '):'')+(f==='sleep'&&!faced()?'brightness(.85) ':'')+(S.sick?'saturate(.7) ':'')+'drop-shadow(0 2px 2px #0002)';
   const bd=$('#badge'); if(bd.textContent!==badge)bd.textContent=badge;
   const w=$('#mofuWrap'); w.style.width=`min(${52*st.sc}vw,${230*st.sc}px)`;
   w.classList.toggle('sleep',f==='sleep'); w.classList.toggle('walk',f==='side'&&walkTimer>Date.now());
