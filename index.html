@@ -536,7 +536,7 @@ const shopItem=id=>SHOP.find(s=>s.id===id);
 const FRIENDS=[
  {id:'pofu',  n:'ぽふ',  img:'f_angel', hue:100},
  {id:'watage',n:'わたげ',img:'f_wizard',hue:45},
- {id:'kururu',n:'くるる',img:'hyper',   hue:305},
+ {id:'kururu',n:'くるる',img:'f_cyber', hue:305},
  {id:'fuwari',n:'ふわり',img:'f_sakura',hue:150},
  {id:'moko',  n:'もこ',  img:'f_knight',hue:250},
 ];
@@ -1196,8 +1196,8 @@ function love(id){return S.friends[id]||0}
 function addLove(id,v){S.friends[id]=Math.min(100,love(id)+v)}
 const heartStr=v=>'💗'.repeat(Math.floor(v/20))+'🤍'.repeat(5-Math.floor(v/20));
 function canVisit(){return S.stage>=3&&!S.sleeping&&S.lights&&!isNight()&&!evoBusy&&!S.sick}
-function spawnVisitor(){
-  const f=pick(FRIENDS);
+function spawnVisitor(id){
+  const f=(id&&fr(id))||pick(FRIENDS);
   S.visitor={id:f.id,until:Date.now()+VISIT_LEN,play:0,gift:0};S.lastVisit=Date.now();
   addLove(f.id,0);$('#mofuWrap').style.left='64%';if(zoom!==1&&zoom!==2)setZoom(1);save();render();
   setFace('surprised',2200,f.n+' が あそびにきた！');toast('🔔 '+f.n+' が ロッジに きたよ');beep([988,784]);
@@ -1385,8 +1385,9 @@ let fTab='net';
 function friends(){
   const tabs=`<div class="shopTab"><button data-t="net" class="${fTab==='net'?'on':''}">🌐 ともだち</button><button data-t="npc" class="${fTab==='npc'?'on':''}">🌲 もりの なかま</button></div>`;
   if(fTab==='npc'){
-    menu('💌 ともだち',tabs+'<div id="flist">'+FRIENDS.map(f=>`<div class="fl"><img data-fid="${f.id}" alt=""><div>${f.n}<small>${love(f.id)?heartStr(love(f.id)):'まだ あったことがない'}</small></div></div>`).join('')+'</div><p style="font-size:11px">もりの なかまは ときどき ロッジに あそびにくるよ</p>',[{i:'👌',t:'とじる'}]);
+    menu('💌 ともだち',tabs+'<div id="flist">'+FRIENDS.map(f=>`<button class="fl" data-npc="${f.id}" style="width:100%;flex-direction:row;justify-content:flex-start;align-items:center;gap:10px;text-align:left;padding:6px 10px"><img data-fid="${f.id}" alt=""><div>${f.n}<small>${love(f.id)?heartStr(love(f.id)):'まだ あったことがない'}</small></div></button>`).join('')+'</div><p style="font-size:11px">もりの なかまは ときどき ロッジに あそびにくるよ</p>',[{i:'👌',t:'とじる'}]);
     document.querySelectorAll('#flist img').forEach(el=>{const f=fr(el.dataset.fid);setImg(el,IMG[f.img],f.hue)});
+    document.querySelectorAll('#flist [data-npc]').forEach(b=>b.onclick=()=>npcSheet(b.dataset.npc));
   }else{
     const fl=Object.entries(N().friends);
     const html=tabs+(NET.ready?`<div class="fl" style="justify-content:space-between">あなたの コード<b style="font-size:18px;letter-spacing:2px">${NET.code}</b><button id="cpCode" style="padding:6px 10px;font-size:11px">コピー</button></div>
@@ -1410,9 +1411,18 @@ async function sendFriendReq(code,uid){
     await NET.send(p.uid,{type:'friendReq',fromName:ngClean(S.name),fromCode:NET.code});toast(`📨 ${ngClean(p.name)} に しんせいを おくったよ`);
   }catch(e){toast('おくれなかった…')}
 }
+function npcSheet(id){
+  const f=fr(id),lv=love(id),met=lv>0,cool=Date.now()-(S.npcCallAt||0)<60*MIN;
+  const why=!met?'まだ あったことが ないよ。ときどき ロッジに くるのを まってね':S.visitor?'いま ほかの なかまが きているよ':!canVisit()?'いまは よべないよ（よる・ねている・びょうき など）':cool?'さっき よんだばかり。すこし まってね':'';
+  menu(f.n,`<div class="gImg" id="npcImg"></div><b>${f.n}</b><div class="hearts">${met?heartStr(lv):'？？？'}</div><small>${why||'ロッジに あそびに よべるよ'}</small>`,[
+    {i:'📣',t:'あそびに よぶ',dis:!!why,f:why?null:()=>{S.npcCallAt=Date.now();spawnVisitor(id)}},
+    {i:'↩️',t:'もどる',f:()=>friends()},{i:'👌',t:'とじる'}]);
+  const im=document.createElement('img');im.style.width='100%';setImg(im,IMG[f.img],f.hue);$('#npcImg').appendChild(im);
+}
 async function friendSheet(uid){
   const f=N().friends[uid];if(!f)return;
-  let p=null;try{p=await NET.getProfile(uid)}catch(e){}
+  menu(f.name+' と','<p>よみこみちゅう…</p>',[{i:'↩️',t:'もどる',f:()=>friends()}]);
+  let p=null;try{p=await Promise.race([NET.getProfile(uid),new Promise(r=>setTimeout(()=>r(null),6000))])}catch(e){}
   const adult=stg().k==='final', pAdult=p&&p.adult;
   const lv=f.love||0;
   const info=p?`<div class="gImg" id="fsImg"></div><b>${esc(ngClean(p.name))}</b>（${colorName(p)}の ${keyName(p.key)}）<br>${FIELDS[p.field]?.icon||''}${FIELDS[p.field]?.n||''}・${p.gen}せだい・最終ログイン ${agoText(p.lastSeen)}<div class="hearts">${heartStr(lv)}</div>`:'<p>じょうほうが よめなかった</p>';
