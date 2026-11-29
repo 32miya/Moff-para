@@ -794,6 +794,7 @@ function death(){
   S.__g=randGenes();
   const old={name:S.name,form:S.form,key:curKey(),hue:S.hue,rainbow:!!S.rainbow,gen:S.gen,partner:'しんでしまった'};
   S.dead={old,sick:!!S.sick,days:Math.floor((Date.now()-S.born)/DAY)};save();
+  try{notifyDeath()}catch(e){console.warn(e)}
   setZoom(2);evoBusy=true;$('#mofuWrap').classList.remove('hint');
   render();
   beep([523,440,349,262]);
@@ -1379,19 +1380,20 @@ function onInbox(list){
     else if(m.type==='like'){N().handled.push(m.id);changed=true;toast(`👍 ${fn} が いいね してくれた`)}
     else if(m.type==='breedRes'){N().handled.push(m.id);changed=true;applyBreedRes(m)}
     else if(m.type==='moved'){N().handled.push(m.id);changed=true;const o=N().friends[m.oldUid];if(o){N().friends[m.from]={...o,code:m.fromCode||o.code};delete N().friends[m.oldUid];toast(`📦 ${fn} が ひっこしてきたよ`)}}
+    else if(m.type==='death'&&!N().notedDeath?.includes(m.id)){(N().notedDeath??=[]).push(m.id);N().notedDeath=N().notedDeath.slice(-50);changed=true;const f=N().friends[m.from];if(f){f.lost=(f.lost||0)+1}diary(`🕊 ${fn}（${m.form||'もふもふ'}）が いのちを おえた…`);toast(`🕊 ${fn} から かなしい おしらせが とどいたよ`)}
     else if(m.type==='unfriend'){N().handled.push(m.id);changed=true;delete N().friends[m.from]}
   }
   N().handled=N().handled.slice(-300);
   if(changed){save();render()}
   updMail();
 }
-function pending(){return INBOX.filter(m=>['friendReq','breedReq','invite'].includes(m.type)&&!N().handled.includes(m.id)&&!(m.type==='invite'&&Date.now()-m.at>5*MIN))}
+function pending(){return INBOX.filter(m=>['friendReq','breedReq','invite','death'].includes(m.type)&&!N().handled.includes(m.id)&&!(m.type==='invite'&&Date.now()-m.at>5*MIN))}
 function updMail(){const n=pending().length;const e=$('#mail');if(!e)return;e.style.display=NET.ready?'inline':'none';e.textContent=n?`📬${n}`:'📭'}
 function mailbox(){
   if(!netOk())return;
-  const desc=m=>{const fn=ngClean(m.fromName||'だれか');return({friendReq:`🤝 ${fn} から ともだち しんせい`,breedReq:`🧶 ${fn} から けだまわけの おさそい`,invite:`🎮 ${fn} から「${GAME_N[m.game]||'ゲーム'}」の おさそい`,visit:`🐾 ${fn} が あそびにきた${m.stamp?'「'+esc(m.stamp)+'」':''}`,letter:`💌 ${fn}「${esc(m.stamp)}」`,gift:`🎁 ${fn} から ${giftName(m.item)}`,friendOk:`🤝 ${fn} と ともだちに なった`,like:`👍 ${fn} が いいね`,breedRes:`🧶 ${fn} と けだまわけ`,unfriend:`👋 ${fn}`})[m.type]||m.type};
+  const desc=m=>{const fn=ngClean(m.fromName||'だれか');return({friendReq:`🤝 ${fn} から ともだち しんせい`,breedReq:`🧶 ${fn} から けだまわけの おさそい`,invite:`🎮 ${fn} から「${GAME_N[m.game]||'ゲーム'}」の おさそい`,visit:`🐾 ${fn} が あそびにきた${m.stamp?'「'+esc(m.stamp)+'」':''}`,letter:`💌 ${fn}「${esc(m.stamp)}」`,gift:`🎁 ${fn} から ${giftName(m.item)}`,friendOk:`🤝 ${fn} と ともだちに なった`,like:`👍 ${fn} が いいね`,breedRes:`🧶 ${fn} と けだまわけ`,unfriend:`👋 ${fn}`,death:`🕊 ${fn} から かなしい おしらせ`})[m.type]||m.type};
   const pend=pending();
-  const opts=pend.map(m=>({i:'📩',t:desc(m),s:'タップして へんじ',f:()=>answerReq(m)}));
+  const opts=pend.map(m=>m.type==='death'?{i:'🕊',t:desc(m),s:'タップして よむ',f:()=>readDeath(m)}:{i:'📩',t:desc(m),s:'タップして へんじ',f:()=>answerReq(m)});
   const log=INBOX.filter(m=>!pend.includes(m)).slice(0,15).map(m=>`<div class="fl" style="font-size:12px">${desc(m)}<small style="margin-left:auto;font-size:10px">${new Date(m.at).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'})}</small></div>`).join('');
   menu('📬 ゆうびんばこ',(pend.length?'':'<p>へんじが ひつような おてがみは ないよ</p>')+(log?'<div class="menuScroll" style="max-height:34vh;display:block">'+log+'</div>':''),[...opts,{i:'🗑',t:'よんだ おてがみを けす',f:()=>{INBOX.filter(m=>N().handled.includes(m.id)).forEach(m=>NET.delMsg(m.id));toast('けしたよ')}},{i:'👌',t:'とじる'}]);
 }
@@ -1407,6 +1409,27 @@ function answerReq(m){
   }
   if(m.type==='invite')menu('🎮 あそびの おさそい',`<b>${fn}</b> が「${GAME_N[m.game]}」に さそってくれたよ！`,[
     {i:'▶️',t:'あそぶ',f:()=>{done();joinRoom(m.room,m.game,m.from,fn)}},{i:'❌',t:'ことわる',f:done}]);
+}
+
+/* ---------- ふこうの おしらせ ---------- */
+function notifyDeath(){
+  const D=S.dead;if(!D)return;
+  const msg={type:'death',fromName:ngClean(S.name),fromCode:NET.code||'',key:D.old.key,hue:D.old.hue||0,rainbow:!!D.old.rainbow,form:keyName(D.old.key),days:D.days,gen:D.old.gen||1,sick:!!D.sick};
+  N().outbox=(N().outbox||[]).concat(Object.keys(N().friends).map(u=>({to:u,msg})));save();flushOutbox();
+}
+function flushOutbox(){
+  if(!NET.ready||!(N().outbox||[]).length)return;
+  const q=N().outbox;N().outbox=[];save();
+  for(const o of q)NET.send(o.to,o.msg).catch(()=>{N().outbox.push(o);save()});
+}
+function readDeath(m){
+  const fn=ngClean(m.fromName||'だれか');
+  const done=()=>{N().handled.push(m.id);save();updMail();NET.delMsg(m.id).catch(()=>{})};
+  menu('🕊 かなしい おしらせ',`<div class="gImg" id="dthImg" style="position:relative;margin:0 auto 6px"></div>ともだちの <b>${fn}</b>（${esc(m.form||'もふもふ')}・${m.gen||1}だいめ）が、<br>${m.days||0}にちの いのちを おえました…<br><small>${m.sick?'びょうきが なおらなかった みたい':'さみしくて おなかが すいていた みたい'}</small>`,[
+    {i:'💐',t:'おはなを そなえる',s:'おくやみの おてがみを おくるよ',f:()=>{NET.send(m.from,{type:'letter',fromName:ngClean(S.name),stamp:'💐 おはなを そなえたよ'}).catch(()=>{});addNetLove(m.from,5);diary(`${fn} に おはなを そなえた`);toast('💐 おはなを そなえたよ');done()}},
+    {i:'🙏',t:'そっと とじる',f:done}]);
+  const im=document.createElement('img');im.style.width='100%';im.src=IMG.grave;$('#dthImg').appendChild(im);
+  const g=document.createElement('img');g.style.cssText='position:absolute;width:42%;right:-6%;top:-8%;opacity:.85';setImg(g,IMG.ghost,0);$('#dthImg').appendChild(g);
 }
 
 /* ---------- フレンド ---------- */
@@ -1763,6 +1786,7 @@ function restoreMenu(){
   };
 }
 async function afterNetStart(){
+  setTimeout(flushOutbox,1500);
   const old=N().oldUid;N().myUid=NET.uid;
   if(old&&old!==NET.uid){N().oldUid=null;for(const u of Object.keys(N().friends))NET.send(u,{type:'moved',oldUid:old,fromName:ngClean(S.name),fromCode:NET.code}).catch(()=>{});
     if(!N().bcode){N().bcode=genTCode();cloudBackup(true).then(ok=>ok&&setTimeout(()=>toast('🔑 あたらしい ひきつぎコード：'+N().bcode),3000))}}
