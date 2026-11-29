@@ -651,6 +651,7 @@ const ideal=()=>stg().w;
 function needs(){if(isEgg()||S.sleeping)return null;
   if(S.sick)return 'びょうき';if(S.hunger<20)return 'おなかすいた';if(S.clean<25||S.fluffs.length>=3)return 'よごれてる';if(S.mood<20)return 'さみしい';return null}
 function simulate(now){
+  if(S&&S.dead){S.last=now;return}
   if(S.daycare)return;
   let t=S.last; if(now<=t)return;
   const steps=Math.min(Math.floor((now-t)/MIN),60*24*3);
@@ -761,7 +762,7 @@ function showEvo(from){
   setTimeout(()=>setFace(faced()?'jump':'idle',2200),300);
 }
 function checkEnd(){
-  if(S.daycare||evoBusy||inGame||document.querySelector('#pMenu.on.end'))return;
+  if(S.dead||S.daycare||evoBusy||inGame||document.querySelector('#pMenu.on.end'))return;
   if(S.weakMin>=720){death();return}
   if(S.lifeEnd&&Date.now()>=S.lifeEnd)ending('life');
 }
@@ -786,11 +787,16 @@ function ending(kind){
 function death(){
   S.__g=randGenes();
   const old={name:S.name,form:S.form,key:curKey(),hue:S.hue,rainbow:!!S.rainbow,gen:S.gen,partner:'しんでしまった'};
+  S.dead={old,sick:!!S.sick,days:Math.floor((Date.now()-S.born)/DAY)};save();
   setZoom(2);evoBusy=true;$('#mofuWrap').classList.remove('hint');
-  const m=$('#mofu');m.src=IMG.grave;m.dataset.s='';$('#badge').textContent='';
+  render();
   beep([523,440,349,262]);
-  setTimeout(()=>{
-    menu('さようなら…',`<img class="evoImg" id="endImg" alt=""><b>${esc(S.name)}</b> は ${S.sick?'びょうきが なおらなくて':'おなかが すいて さみしくて'}、<br>しんでしまった…<br><br><small>${keyName(old.key)}・${Math.floor((Date.now()-S.born)/DAY)}にち いきたよ</small>`,
+  setTimeout(deathScreen,1800);
+}
+function deathScreen(){
+  const D=S.dead;if(!D)return;const old=D.old;evoBusy=true;
+  {
+    menu('さようなら…',`<img class="evoImg" id="endImg" alt=""><b>${esc(S.name)}</b> は ${D.sick?'びょうきが なおらなくて':'おなかが すいて さみしくて'}、<br>しんでしまった…<br><br><small>${keyName(old.key)}・${D.days}にち いきたよ</small>`,
      [{i:'🌼',t:'おはかに おはなを そなえる',stay:true,f:()=>{
        menu('おばけに なって…',`<img class="evoImg" id="ghostImg" alt="" style="animation:ghostUp 3s ease-in-out infinite">おはなを そなえると、<br><b>${esc(S.name)}</b> は おばけに なって<br>そっと てを ふってくれた。<br><br><small>こんどは いっぱい おせわしてあげてね</small>`,
         [{i:'🧶',t:'あたらしい 玉を むかえる',f:()=>{
@@ -801,7 +807,7 @@ function death(){
        setImg($('#ghostImg'),IMG.ghost,old.hue);
      }}],'end');
     $('#endImg').src=IMG.grave;
-  },1800);
+  }
 }
 
 /* ================= 表情 ================= */
@@ -850,6 +856,7 @@ function render(){
   if(!wl&&!faceImg(f)&&f!=='idle'&&f!=='side'&&f!=='back')badge=BADGE[f]||'';
   if(wl){}else if(S.sick&&!S.sleeping)badge='🤒';else if(S.tangle>Date.now()&&!badge)badge='🌀';
   if(!evoBusy){const w=$('#mofuWrap');if(w.classList.contains('silh')||w.classList.contains('evo'))w.classList.remove('silh','evo')}
+  if(S.dead){const m=$('#mofu');if(m.dataset.s!=='grave'){m.src=IMG.grave;m.dataset.s='grave'}m.style.filter='';$('#badge').textContent='';$('#look').innerHTML='';return}
   if(evoBusy&&S.weakMin>=720)return;
   const m=$('#mofu'); const url=recolorURL(src,petShift(),render); if(m.dataset.s!==url){m.src=url;m.dataset.s=url}
   m.style.filter=(ownWeak?(wl>=2?'saturate(.35) brightness(.85) ':'saturate(.6) '):'')+(f==='sleep'&&!faced()?'brightness(.85) ':'')+(S.sick?'saturate(.7) ':'')+'drop-shadow(0 2px 2px #0002)';
@@ -941,7 +948,7 @@ function renderMap(){
    ${relSvg()}${pin('forest',95,380)}${pin('lake',290,370)}${pin('sky',250,115)}
    <text x="200" y="548" text-anchor="middle" font-size="12" fill="#4a2e1c">ばしょを タップすると ひっこしできるよ（🧶${MOVE_COST}こ）</text><text x="200" y="572" text-anchor="middle" font-size="14" font-weight="800" fill="#4a2e1c">🧶 ${S.yarn}　🌰 ${S.acorns}　🍁${N().treasure.forest||0} 🐚${N().treasure.lake||0} ☁️${N().treasure.sky||0}</text>
   </svg>`;
-  const mp=$('#mapPet');if(mp){const u=recolorURL(IMG[curKey()],S.hue,()=>{const e=$('#mapPet');if(e)e.setAttribute('href',recolorURL(IMG[curKey()],S.hue))});mp.setAttribute('href',u)}
+  const mp=$('#mapPet');if(mp&&S.dead)mp.setAttribute('href',IMG.grave);else if(mp){const u=recolorURL(IMG[curKey()],S.hue,()=>{const e=$('#mapPet');if(e)e.setAttribute('href',recolorURL(IMG[curKey()],S.hue))});mp.setAttribute('href',u)}
   $('#mapView').querySelectorAll('.area').forEach(a=>a.onclick=()=>moveField(a.dataset.f));
   relImgs();
 }
@@ -1646,7 +1653,7 @@ function diaryMenu(){menu('📔 にっき',N().diary.length?'<div class="menuScr
 
 /* ---------- るすちゅうの おでかけ ---------- */
 async function autoOuting(awayMin){
-  if(awayMin<120||isEgg()||S.stage<3)return;
+  if(S.dead||awayMin<120||isEgg()||S.stage<3)return;
   const fl=Object.entries(N().friends);
   let name,field=null,uid=null;
   if(fl.length&&NET.ready&&Math.random()<.7){const [u,f]=pick(fl);uid=u;name=f.name;try{const p=await NET.getProfile(u);field=p?.field}catch(e){}}
@@ -1824,7 +1831,7 @@ function tutShow(){
 
 /* ================= うろうろ ================= */
 function wander(){
-  if(S.daycare||evoBusy||inGame||S.sleeping||override)return;
+  if(S.dead||S.daycare||evoBusy||inGame||S.sleeping||override)return;
   if(isEgg()){wobble();speak(pick(['ころころ…','もぞもぞ…','…ぴくっ']),1500);return}
   if(weakLv()){speak(weakLv()>=2?'……たすけて……':'げんきが でない…',2000);return}
   if(S.call){const c=S.call;speak(c.type==='fake'?pick(['ねえねえ！','かまって〜！','ぷんぷん！']):({'びょうき':'からだが かゆい…','おなかすいた':'おなか すいた〜','よごれてる':'からだ べたべた…','さみしい':'さみしいよ…'})[needs()]||'…',1800);beep([880,1175]);return}
@@ -1848,6 +1855,7 @@ function spawnAcorn(){
 /* ================= 起動 ================= */
 let lastCall=null;
 function tick(){
+  if(S.dead){render();return}
   checkDaycare();if(S.daycare){save();return}
   simulate(Date.now());checkEvolve(true);checkVisitor();checkEnd();checkHint();if(weakLv()>=2&&!S.sleeping&&Math.random()<.3)beep([1047,784,1047]);
   if(S.call&&!lastCall)beep([880,1175,880]);lastCall=S.call;
@@ -1861,7 +1869,8 @@ function startGame(){
   const awayMin=Math.floor((Date.now()-(S._lastSeenAt||Date.now()))/MIN);
   setZoom(2);render(); if(S._away){toast(S._away);delete S._away}
   netStart().then(()=>autoOuting(awayMin));
-  if(S.daycare){checkDaycare();if(S.daycare)showDaycare()}
+  if(S.dead)setTimeout(deathScreen,800);
+  else if(S.daycare){checkDaycare();if(S.daycare)showDaycare()}
   setTimeout(()=>startTutorial(false),1200);
   setTimeout(tick,1500);setInterval(tick,5000);setInterval(wander,7000);
   setInterval(()=>{if(S.rainbow&&!inGame)render()},350);
@@ -1869,7 +1878,7 @@ function startGame(){
 }
 function titleScreen(){
   S=load();
-  if(S)setImg($('#titleImg'),IMG[curKey()],S.hue);else $('#titleImg').src=IMG.o_big;
+  if(S&&S.dead)$('#titleImg').src=IMG.grave;else if(S)setImg($('#titleImg'),IMG[curKey()],S.hue);else $('#titleImg').src=IMG.o_big;
   const c=$('#titleCard');
   if(S){
     const mins=Math.floor((Date.now()-S.last)/MIN);
@@ -1886,7 +1895,7 @@ function titleScreen(){
 
 document.querySelectorAll('#dial button').forEach(b=>b.onclick=()=>{if(!S||inGame)return;setZoom(+b.dataset.z)});
 document.querySelectorAll('.panel [data-close]').forEach(b=>b.onclick=()=>b.closest('.panel').classList.remove('on'));
-$('#mofu').onclick=e=>{e.stopPropagation();pet()};
+$('#mofu').onclick=e=>{e.stopPropagation();if(S.dead){deathScreen();return}pet()};
 $('#guest').onclick=e=>{e.stopPropagation();openGuest()};
 $('#snd').onclick=()=>{soundOn=!soundOn;try{localStorage.setItem('mofupara_snd',soundOn?'1':'0')}catch(e){}render();if(soundOn)beep([880])};
 $('#mail').onclick=()=>mailbox();
