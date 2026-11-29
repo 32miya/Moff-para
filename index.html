@@ -599,7 +599,7 @@ const RHY=[{id:'asa',n:'あさがた',b:20,w:5},{id:'std',n:'ふつう',b:21,w:7
 const rhy=()=>(S&&S.rhythm)||{b:21,w:7};
 const wrapH=h=>((h%24)+24)%24;
 const offH=(h,base)=>{let d=wrapH(h-base);if(d>12)d-=24;return Math.max(-3,Math.min(3,d))};
-function bedHours(){const r=rhy(),b=SLEEP[curKey()]||[21,7];return [wrapH(r.b+offH(b[0],21)),wrapH(r.w+offH(b[1],7)+(P('wake')||0))]}
+function bedHours(){if(S&&S.rhythm)return [S.rhythm.b,S.rhythm.w];const b=SLEEP[curKey()]||[21,7];return [b[0],wrapH(b[1]+(P('wake')||0))]}
 function isBed(d=new Date()){const [b,w]=bedHours();const h=d.getHours();return b<w?(h>=b&&h<w):(h>=b||h<w)}
 const hh=h=>h+'じ';
 function rollPers(){S.pers=pick(Object.keys(PERS));const f=Object.keys(FOODS);S.like=pick(f);S.hate=pick(f.filter(x=>x!==S.like));S.known=S.known||{}}
@@ -1722,13 +1722,13 @@ function settings(){
     {i:soundOn?'🔔':'🔕',t:'おと '+(soundOn?'ON':'OFF'),f:()=>{soundOn=!soundOn;try{localStorage.setItem('mofupara_snd',soundOn?'1':'0')}catch(e){}render();settings()}},
     {i:'👌',t:'とじる'}]);
 }
-function rhyLabel(){const r=rhy(),p=RHY.find(x=>x.b===r.b&&x.w===r.w);return (p?p.n+'：':'じぶんで：')+hh(r.b)+'に ねて '+hh(r.w)+'に おきる'}
+function rhyLabel(){if(!S.rhythm)return 'しゅるいの リズム';const r=rhy(),p=RHY.find(x=>x.b===r.b&&x.w===r.w);return (p?p.n+'：':'じぶんで：')+hh(r.b)+'に ねて '+hh(r.w)+'に おきる'}
 function setRhythm(b,w){S.rhythm={b,w};S.awakeTill=0;save();render();toast('🌙 '+rhyLabel())}
 function rhythmMenu(){
   const r=rhy(),opt=(v)=>Array.from({length:24},(_,h)=>`<option value="${h}" ${h===v?'selected':''}>${h}じ</option>`).join('');
-  menu('🌙 せいかつリズム',`<small>あなたの 生活に あわせて、もふもふが ねる・おきる じかんを えらべるよ。<br>しゅるいに よって ±すこし ずれるよ（いまは ${hh(bedHours()[0])}〜${hh(bedHours()[1])}）</small>
+  menu('🌙 せいかつリズム',`<small>あなたの 生活に あわせて、もふもふが ねる・おきる じかんを えらべるよ。<br>${S.rhythm?`いまは <b>${hh(bedHours()[0])}に ねて ${hh(bedHours()[1])}に おきる</b> よ`:`まだ えらんでいないので、しゅるいの リズム（${hh(bedHours()[0])}〜${hh(bedHours()[1])}）で くらしているよ`}</small>
     <div style="display:flex;gap:6px;align-items:center;justify-content:center;margin:8px 0;font-size:13px;font-weight:800">ねる<select id="rhB">${opt(r.b)}</select>おきる<select id="rhW">${opt(r.w)}</select><button id="rhOk" style="flex:none;padding:6px 10px;font-size:12px">きめる</button></div>`,
-    [...RHY.map(p=>({i:p.b===r.b&&p.w===r.w?'✅':'🕰',t:p.n,s:hh(p.b)+'〜'+hh(p.w),f:()=>{setRhythm(p.b,p.w);rhythmMenu()}})),{i:'↩️',t:'もどる',f:settings}]);
+    [...RHY.map(p=>({i:S.rhythm&&p.b===r.b&&p.w===r.w?'✅':'🕰',t:p.n,s:hh(p.b)+'〜'+hh(p.w),f:()=>{setRhythm(p.b,p.w);rhythmMenu()}})),...(S.rhythm?[{i:'🐾',t:'しゅるいの リズムに もどす',f:()=>{delete S.rhythm;save();render();toast('しゅるいの リズムに もどしたよ');rhythmMenu()}}]:[]),{i:'↩️',t:'もどる',f:settings}]);
   $('#rhOk').onclick=()=>{const b=+$('#rhB').value,w=+$('#rhW').value;const len=wrapH(w-b);if(len<6||len>12){toast('ねる じかんは 6〜12じかんに してね');return}setRhythm(b,w);rhythmMenu()};
 }
 function backupMenu(){
