@@ -24,7 +24,7 @@ service cloud.firestore {
         allow read, update, delete: if signedIn() && request.auth.uid == uid;
         allow create: if signedIn()
           && request.resource.data.from == request.auth.uid
-          && request.resource.data.type in ['friendReq','friendOk','unfriend','visit','letter','gift','like','breedReq','breedRes','invite']
+          && request.resource.data.type in ['friendReq','friendOk','unfriend','visit','letter','gift','like','breedReq','breedRes','invite','moved']
           && request.resource.data.get('fromName', '') is string
           && request.resource.data.get('fromName', '').size() <= 8
           && request.resource.data.get('stamp', '') is string
@@ -48,6 +48,19 @@ service cloud.firestore {
                     && request.resource.data.members.size() == 2;
       allow update: if signedIn() && request.auth.uid in resource.data.members
                     && request.resource.data.members == resource.data.members;
+    }
+
+    // セーブのあずかり（ひきつぎコード＝ドキュメントID）。一覧は取れない・作った本人だけ上書きできる
+    match /saves/{code} {
+      allow get: if signedIn();
+      allow create: if signedIn() && code.size() == 10
+                    && request.resource.data.uid == request.auth.uid
+                    && request.resource.data.data is string
+                    && request.resource.data.data.size() < 800000;
+      allow update: if signedIn() && resource.data.uid == request.auth.uid
+                    && request.resource.data.uid == request.auth.uid
+                    && request.resource.data.data is string
+                    && request.resource.data.data.size() < 800000;
     }
 
     // 週替わりイベントのみんなの合計：1回に増やせるのは 60 まで
