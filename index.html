@@ -595,7 +595,11 @@ const SLEEP={egg:[19,8],ball:[19,8],horn:[19,8],baby:[20,8],kids:[21,7],c_maru:[
  t_angel:[21,6],t_king:[22,7],t_wizard:[23,8],t_ninja:[1,9],t_devil:[0,10],
  f_gold:[22,7],f_angel:[21,6],f_king:[22,8],f_knight:[22,6],f_ninja:[2,10],f_wizard:[23,8],f_cyber:[1,9],f_snow:[21,7],f_sakura:[21,7],f_devil:[1,10],f_dark:[2,11],f_star:[1,9],f_cloud:[22,9],f_jelly:[23,8],f_wing:[21,6]};
 const P=k=>(PERS[S.pers]||{})[k];
-function bedHours(){const b=SLEEP[curKey()]||[21,7];return [b[0],(b[1]+(P('wake')||0))%24]}
+const RHY=[{id:'asa',n:'あさがた',b:20,w:5},{id:'std',n:'ふつう',b:21,w:7},{id:'late',n:'よふかし',b:23,w:8},{id:'yoru',n:'よるがた',b:1,w:10},{id:'shin',n:'しんや',b:3,w:12},{id:'yakin',n:'やきん（ひるに ねる）',b:9,w:17}];
+const rhy=()=>(S&&S.rhythm)||{b:21,w:7};
+const wrapH=h=>((h%24)+24)%24;
+const offH=(h,base)=>{let d=wrapH(h-base);if(d>12)d-=24;return Math.max(-3,Math.min(3,d))};
+function bedHours(){const r=rhy(),b=SLEEP[curKey()]||[21,7];return [wrapH(r.b+offH(b[0],21)),wrapH(r.w+offH(b[1],7)+(P('wake')||0))]}
 function isBed(d=new Date()){const [b,w]=bedHours();const h=d.getHours();return b<w?(h>=b&&h<w):(h>=b||h<w)}
 const hh=h=>h+'じ';
 function rollPers(){S.pers=pick(Object.keys(PERS));const f=Object.keys(FOODS);S.like=pick(f);S.hate=pick(f.filter(x=>x!==S.like));S.known=S.known||{}}
@@ -619,7 +623,7 @@ function migrate(s){
 function newPet(name,o={}){const n=Date.now();const inh=S&&Math.random()<.4?S.pers:null;const r=migrate({hue:randomColor(),rainbow:Math.random()<RAINBOW_RATE,...o,name,born:n,last:n,hunger:80,mood:80,clean:100,energy:90,lights:true,sleeping:false,care:0,fluffs:[],acorns:o.acorns??0,snacks:0,snackDay:'',stage:0,form:null,seen:o.seen??['egg'],weight:5,visitor:null,lastVisit:n,disc:0,sick:0,call:null,lifeEnd:null,stats:null,ver:2,child:null,teen:null,mark:null,weakMin:0,pers:null,known:{},digest:[],persRolled:0});if(inh)r.pers=inh;return r}
 
 const clamp=v=>Math.max(0,Math.min(100,v));
-const isNight=(d=new Date())=>{const h=d.getHours();return h>=21||h<7};
+const isNight=(d=new Date())=>{const r=rhy(),h=d.getHours();return r.b<r.w?(h>=r.b&&h<r.w):(h>=r.b||h<r.w)};
 const stg=()=>STAGES[S.stage];
 const isEgg=()=>S.stage===0;
 const curKey=()=>{const k=stg().k;return k==='final'?'f_'+S.form:k==='teen'?TEENS[S.teen||'angel'].k:k==='child'?CHILD[S.child]?.k||'kids':k};
@@ -659,12 +663,14 @@ function simulate(now){
     t+=MIN; if(isEgg())continue;
     const d=new Date(t);
     const bed=isBed(d);
-    if(!S.sleeping&&(S.energy<=5||bed)){S.sleeping=true;S.nap=!bed;S.lightMin=0}
+    if(!S.sleeping&&(S.energy<=5||(bed&&t>(S.awakeTill||0)))){S.sleeping=true;S.nap=!bed;S.lightMin=0}
     if(S.sleeping&&!bed&&(!S.nap||S.energy>=60)){S.sleeping=false;S.nap=false;S.lights=true}
     if(S.sleeping&&bed&&S.lights){S.lightMin=(S.lightMin||0)+1;if(S.lightMin===30){S.stats.miss++;S.mood=clamp(S.mood-10)}}
     const sl=S.sleeping, k=S.sick?1.5:1;
+    if(S.debt>0){if(sl)S.debt=Math.max(0,S.debt-(S.lights?1:2));else if(S.debt>=180&&!S.debtMiss){S.debtMiss=1;S.stats.miss++}}else S.debtMiss=0;
+    const dk=!sl&&S.debt>0?1.5:1;
     S.hunger=clamp(S.hunger-(sl?1/9:1/4)*k*(P('hunger')||1));
-    S.energy=clamp(S.energy+(sl?(S.lights?0.6:1.2)*(S.placed.includes('bear')?1.25:1):-1/5*k*(P('energy')||1)));
+    S.energy=clamp(S.energy+(sl?(S.lights?0.6:1.2)*(S.placed.includes('bear')?1.25:1):-1/5*k*dk*(P('energy')||1)));
     let md=-1/5*(P('mood')||1); if(S.hunger<20)md-=1/3; if(S.clean<30)md-=1/4*(P('dirty')||1); if(S.sick)md-=1/4; if(sl)md=-1/12;
     S.mood=clamp(S.mood+md);
     if(S.stage===5){S.fmin??={};S.fmin[S.field]=(S.fmin[S.field]||0)+1}
@@ -685,7 +691,7 @@ function simulate(now){
       if(S.call.type==='need'&&!nd)S.call=null;
       else if(S.call&&S.call.min>15){if(S.call.type==='need'&&!S.call.missed){S.stats.miss++;S.call.missed=1}if(S.call.type==='fake')S.call=null}}
     else if(nd)S.call={type:'need',min:0,t};
-    else if(!sl&&S.stage>=3&&Math.random()<(P('fake')||1)/150)S.call={type:'fake',min:0,t};
+    else if(!sl&&S.stage>=3&&Math.random()<(P('fake')||1)*(S.debt>0?2:1)/150)S.call={type:'fake',min:0,t};
   }
   S.last=t;
 }
@@ -974,7 +980,7 @@ function renderCell(){
    <div class="kv">パーツ<span><b>${S.stage>=3?geneName(S.genes):'？？？'}</b></span></div>
    <div class="kv">せいかく<span><b>${isEgg()?'？？？':PERS[S.pers].n}</b></span></div>
    <div class="kv">すき／にがて<span><b>${S.known[S.like]?FOODS[S.like].i:'？'} ／ ${S.known[S.hate]?FOODS[S.hate].i:'？'}</b></span></div>
-   <div class="kv">ねる じかん<span><b>${hh(bedHours()[0])}〜${hh(bedHours()[1])}</b></span></div>
+   <div class="kv">ねる じかん<span><b>${hh(bedHours()[0])}〜${hh(bedHours()[1])}</b></span></div>${S.debt>0?`<div class="kv">ねぶそく<span><b>😪 あと ${Math.ceil(S.debt/60)}じかん ぶん</b></span></div>`:''}
    <div class="kv">けいろ<span><b>${S.rainbow?'🌈 ':''}${colorName(S)}</b></span></div>
    <div class="kv">すんでいる ばしょ<span><b>${FIELDS[S.field].icon}${FIELDS[S.field].n}</b></span></div>
    <div class="kv">${nx?'つぎの しんか':'じゅみょう'}<span><b>${nx?'あと '+fmtLeft(nx.at-(Date.now()-S.born)):(S.lifeEnd?'あと やく'+Math.max(1,Math.ceil((S.lifeEnd-Date.now())/DAY))+'にち':'－')}</b></span></div>
@@ -1002,7 +1008,7 @@ function busy(){
 }
 function iyaiya(what){
   if(S.stage<3||isEgg())return false;
-  const p=Math.max(0,(50-S.disc)/100*.6+(P('iya')||0));
+  const p=Math.max(0,(50-S.disc)/100*.6+(P('iya')||0)+(S.debt>0?.15:0));
   if(Math.random()>=p)return false;
   setFace('angry',2200,pick(['いやいや！','やだ〜！','ぷいっ','あとで〜']));fx('👎');
   if(!S.call)S.call={type:'fake',min:0,iya:what};
@@ -1061,7 +1067,13 @@ function light(){
   if(evoBusy)return;
   S.lights=!S.lights;
   if(isEgg()){save();render();return}
-  if(!S.lights){if(S.sleeping){speak('すやすや…',1200)}else if(isBed()||S.energy<60){S.sleeping=true;S.nap=!isBed();speak('おやすみ…',1500)}else setFace('surprised',1800,`まだ ねむくないよ？（${hh(bedHours()[0])}に ねるよ）`)}
+  if(!S.lights){
+    const soon=(()=>{const h=new Date(Date.now()+60*MIN);return isBed(h)})();
+    if(S.sleeping){speak('すやすや…',1200)}
+    else if(isBed()||soon||S.energy<60){S.sleeping=true;S.nap=!isBed()&&!soon;S.awakeTill=0;S.mood=clamp(S.mood+5);S.care+=0.5;speak('ふぁ〜…おやすみ…',1600);fx('💤')}
+    else if(S.disc>=50){S.sleeping=true;S.nap=true;S.awakeTill=0;S.mood=clamp(S.mood-3);speak('…はーい。おやすみ',1600)}
+    else{S.mood=clamp(S.mood-3);S.lights=true;setFace('angry',1800,`ねむくない！（${hh(bedHours()[0])}ごろ ねむくなるよ）`)}
+  }
   else if(S.sleeping&&isBed()){S.mood=clamp(S.mood-8);S.lights=false;setFace('angry',1800,'まだ よるだよ… まぶしい！');save();render();return}
   else if(S.sleeping){if(S.energy<70){S.mood=clamp(S.mood-8);setFace('angry',2200,'まぶしい〜！')}S.sleeping=false;if(S.energy>=70)setFace('wave',1800,'おはよう！')}
   save();render();
@@ -1072,10 +1084,22 @@ function scold(){
   else{S.mood=clamp(S.mood-15);S.disc=Math.max(0,S.disc-5);setFace('cry',2000,'なんで おこるの…？');toast('わるいこと してないのに…')}
   save();render();
 }
+function wakeUp(){
+  const deep=isBed()||S.energy<70;
+  S.sleeping=false;S.nap=false;S.lights=true;S.awakeTill=Date.now()+90*MIN;
+  if(deep){
+    const [,w]=bedHours();const left=isBed()?wrapH(w-new Date().getHours())*60:Math.round((70-S.energy)*2);
+    S.debt=Math.min(600,(S.debt||0)+Math.max(30,Math.min(240,left)));S.mood=clamp(S.mood-10);
+    setFace('angry',2200,pick(['ねむい〜…','まだ ねてたのに…','ふにゃ…']));toast('😪 ねぶそく に なったよ');
+  }else setFace('wave',1800,'おはよう！');
+  save();render();
+}
 function pet(){
   if(evoBusy)return;
   if(isEgg()){wobble();speak('ころころ…あったかい',1500);S.stats.pet++;return}
-  if(S.sleeping){setFace('sleep',1200);speak('すぴー…',1200);return}
+  if(S.sleeping){
+    if(Date.now()-(window._wakeTap||0)<3000){window._wakeTap=0;wakeUp();return}
+    window._wakeTap=Date.now();setFace('sleep',1200);speak('すぴー…（もういちど タップで おこす）',2200);return}
   S.mood=clamp(S.mood+4*(P('pet')||1));S.care+=0.25;S.stats.pet++;
   const i=Math.floor(Math.random()*3);setFace(['shy','laugh','wink'][i],1600,['えへへ','もふもふ〜','くすぐったい！'][i]);
   fx('💗');save();render();
@@ -1694,8 +1718,18 @@ function settings(){
   menu('⚙️ せってい','',[
     {i:'🔑',t:'ひきつぎ・バックアップ',s:N().bcode?`コード ${N().bcode}`:'きしゅへんこうに そなえよう',f:backupMenu},
     {i:'📖',t:'あそびかたを みる',f:()=>startTutorial(true)},
+    {i:'🌙',t:'せいかつリズム',s:rhyLabel(),f:rhythmMenu},
     {i:soundOn?'🔔':'🔕',t:'おと '+(soundOn?'ON':'OFF'),f:()=>{soundOn=!soundOn;try{localStorage.setItem('mofupara_snd',soundOn?'1':'0')}catch(e){}render();settings()}},
     {i:'👌',t:'とじる'}]);
+}
+function rhyLabel(){const r=rhy(),p=RHY.find(x=>x.b===r.b&&x.w===r.w);return (p?p.n+'：':'じぶんで：')+hh(r.b)+'に ねて '+hh(r.w)+'に おきる'}
+function setRhythm(b,w){S.rhythm={b,w};S.awakeTill=0;save();render();toast('🌙 '+rhyLabel())}
+function rhythmMenu(){
+  const r=rhy(),opt=(v)=>Array.from({length:24},(_,h)=>`<option value="${h}" ${h===v?'selected':''}>${h}じ</option>`).join('');
+  menu('🌙 せいかつリズム',`<small>あなたの 生活に あわせて、もふもふが ねる・おきる じかんを えらべるよ。<br>しゅるいに よって ±すこし ずれるよ（いまは ${hh(bedHours()[0])}〜${hh(bedHours()[1])}）</small>
+    <div style="display:flex;gap:6px;align-items:center;justify-content:center;margin:8px 0;font-size:13px;font-weight:800">ねる<select id="rhB">${opt(r.b)}</select>おきる<select id="rhW">${opt(r.w)}</select><button id="rhOk" style="flex:none;padding:6px 10px;font-size:12px">きめる</button></div>`,
+    [...RHY.map(p=>({i:p.b===r.b&&p.w===r.w?'✅':'🕰',t:p.n,s:hh(p.b)+'〜'+hh(p.w),f:()=>{setRhythm(p.b,p.w);rhythmMenu()}})),{i:'↩️',t:'もどる',f:settings}]);
+  $('#rhOk').onclick=()=>{const b=+$('#rhB').value,w=+$('#rhW').value;const len=wrapH(w-b);if(len<6||len>12){toast('ねる じかんは 6〜12じかんに してね');return}setRhythm(b,w);rhythmMenu()};
 }
 function backupMenu(){
   const c=N().bcode;
