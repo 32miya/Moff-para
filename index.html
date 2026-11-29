@@ -536,6 +536,26 @@ const RAINBOW_RATE=0.02;
 const FACE={idle:null,side:'o_side',back:'o_back',laugh:'o_laugh',wink:'o_wink',shy:'e_shy',eat:'e_eat',jump:'e_jump',angry:'e_angry',cry:'o_cry',sleep:'e_sleep',question:'o_question',surprised:'o_surprised',wave:'e_wave'};
 const BADGE={angry:'💢',cry:'💧',sleep:'💤',question:'❓',surprised:'❗',laugh:'🎵',eat:'😋',shy:'💗',wink:'⭐',jump:'✨'};
 
+/* ================= せいかく・すきなもの・せいかつリズム ================= */
+const PERS={
+ kuishinbo:{n:'くいしんぼう',d:'おなかが すきやすい。たべると とても よろこぶ',hunger:1.3,food:8},
+ amaenbo: {n:'あまえんぼう',d:'さみしがりや。なでると とても よろこぶ',mood:1.3,pet:2},
+ genki:   {n:'げんきっこ',  d:'あそぶのが だいすき。つかれやすい',play:1.5,energy:1.3},
+ nonbiri: {n:'のんびりや',  d:'なにごとも ゆっくり。ねぼすけ',hunger:.8,mood:.8,play:.7,wake:1},
+ kireizuki:{n:'きれいずき', d:'よごれると すぐ きげんが わるくなる。おふろが すき',dirty:2},
+ wagamama:{n:'わがまま',    d:'いやいやが おおい。しつけが だいじ',iya:.15,fake:2},
+ orikou:  {n:'おりこう',    d:'いうことを よく きく',iya:-.15,disc:1.5},
+};
+const FOODS={bread:{i:'🥐',n:'どんぐりパン'},berry:{i:'🍓',n:'もりのベリー'},honey:{i:'🍯',n:'はちみつ'},soup:{i:'🍲',n:'きのこスープ'},cake:{i:'🍰',n:'ふわふわケーキ'}};
+const SLEEP={egg:[19,8],ball:[19,8],horn:[19,8],baby:[20,8],kids:[21,7],c_maru:[20,8],c_toge:[22,7],c_long:[21,8],c_tsuno:[21,6],c_bosa:[23,9],
+ t_angel:[21,6],t_king:[22,7],t_wizard:[23,8],t_ninja:[1,9],t_devil:[0,10],
+ f_gold:[22,7],f_angel:[21,6],f_king:[22,8],f_knight:[22,6],f_ninja:[2,10],f_wizard:[23,8],f_cyber:[1,9],f_snow:[21,7],f_sakura:[21,7],f_devil:[1,10],f_dark:[2,11]};
+const P=k=>(PERS[S.pers]||{})[k];
+function bedHours(){const b=SLEEP[curKey()]||[21,7];return [b[0],(b[1]+(P('wake')||0))%24]}
+function isBed(d=new Date()){const [b,w]=bedHours();const h=d.getHours();return b<w?(h>=b&&h<w):(h>=b||h<w)}
+const hh=h=>h+'じ';
+function rollPers(){S.pers=pick(Object.keys(PERS));const f=Object.keys(FOODS);S.like=pick(f);S.hate=pick(f.filter(x=>x!==S.like));S.known=S.known||{}}
+
 /* ================= 状態 ================= */
 let S=null, override=null, walkTimer=0, idleFace='idle', evoBusy=false, zoom=2, inGame=false, soundOn=true;
 try{soundOn=localStorage.getItem('mofupara_snd')!=='0'}catch(e){}
@@ -547,12 +567,12 @@ function migrate(s){
   s.field??='forest';s.yarn??=0;s.inv??={};s.owned??=[];s.placed??=[];s.weight??=STAGES[s.stage].w;
   s.disc??=0;s.sick??=0;s.sickMin??=0;s.zeroMin??=0;s.call??=null;s.lastHunt??=0;s.lifeEnd??=null;
   netMig(s);
-  s.weakMin??=0;s.released??=[];s.daycare??=null;
+  s.weakMin??=0;s.digest??=[];s.known??={};if(!s.pers){const f=Object.keys(FOODS);s.pers=pick(Object.keys(PERS));s.like=pick(f);s.hate=pick(f.filter(x=>x!==s.like))}s.released??=[];s.daycare??=null;
   if(!s.ver){const o=s.stage;s.child='kids';if(o>=10){s.stage=6}else if(o>=5){s.stage=5;s._needTeen=true}else s.stage=Math.min(o,4);s.ver=2;s.mark=null}
   const st=s.stats||{};s.stats={neglect:0,night:0,play:0,pet:0,snack:0,info:0,feed:0,bath:0,miss:0,games:0,...st};
   return s;
 }
-function newPet(name,o={}){const n=Date.now();return migrate({hue:randomColor(),rainbow:Math.random()<RAINBOW_RATE,...o,name,born:n,last:n,hunger:80,mood:80,clean:100,energy:90,lights:true,sleeping:false,care:0,fluffs:[],acorns:o.acorns??0,snacks:0,snackDay:'',stage:0,form:null,seen:o.seen??['egg'],weight:5,visitor:null,lastVisit:n,disc:0,sick:0,call:null,lifeEnd:null,stats:null,ver:2,child:null,teen:null,mark:null,weakMin:0})}
+function newPet(name,o={}){const n=Date.now();const inh=S&&Math.random()<.4?S.pers:null;const r=migrate({hue:randomColor(),rainbow:Math.random()<RAINBOW_RATE,...o,name,born:n,last:n,hunger:80,mood:80,clean:100,energy:90,lights:true,sleeping:false,care:0,fluffs:[],acorns:o.acorns??0,snacks:0,snackDay:'',stage:0,form:null,seen:o.seen??['egg'],weight:5,visitor:null,lastVisit:n,disc:0,sick:0,call:null,lifeEnd:null,stats:null,ver:2,child:null,teen:null,mark:null,weakMin:0,pers:null,known:{},digest:[],persRolled:0});if(inh)r.pers=inh;return r}
 
 const clamp=v=>Math.max(0,Math.min(100,v));
 const isNight=(d=new Date())=>{const h=d.getHours();return h>=21||h<7};
@@ -590,14 +610,17 @@ function simulate(now){
   for(let i=0;i<steps;i++){
     t+=MIN; if(isEgg())continue;
     const d=new Date(t);
-    if(!S.sleeping&&(S.energy<=5||(!S.lights&&isNight(d))))S.sleeping=true;
-    if(S.sleeping&&S.energy>=100&&!isNight(d)){S.sleeping=false;S.lights=true}
+    const bed=isBed(d);
+    if(!S.sleeping&&(S.energy<=5||bed)){S.sleeping=true;S.nap=!bed;S.lightMin=0}
+    if(S.sleeping&&!bed&&(!S.nap||S.energy>=60)){S.sleeping=false;S.nap=false;S.lights=true}
+    if(S.sleeping&&bed&&S.lights){S.lightMin=(S.lightMin||0)+1;if(S.lightMin===30){S.stats.miss++;S.mood=clamp(S.mood-10)}}
     const sl=S.sleeping, k=S.sick?1.5:1;
-    S.hunger=clamp(S.hunger-(sl?1/9:1/4)*k);
-    S.energy=clamp(S.energy+(sl?(S.lights?0.6:1.2)*(S.placed.includes('bear')?1.25:1):-1/5*k));
-    let md=-1/5; if(S.hunger<20)md-=1/3; if(S.clean<30)md-=1/4; if(S.sick)md-=1/4; if(sl)md=-1/12;
+    S.hunger=clamp(S.hunger-(sl?1/9:1/4)*k*(P('hunger')||1));
+    S.energy=clamp(S.energy+(sl?(S.lights?0.6:1.2)*(S.placed.includes('bear')?1.25:1):-1/5*k*(P('energy')||1)));
+    let md=-1/5*(P('mood')||1); if(S.hunger<20)md-=1/3; if(S.clean<30)md-=1/4*(P('dirty')||1); if(S.sick)md-=1/4; if(sl)md=-1/12;
     S.mood=clamp(S.mood+md);
-    if(!sl&&Math.random()<1/50&&S.fluffs.length<4)S.fluffs.push({x:rnd(10,85),y:rnd(0,14)});
+    if(S.digest.length&&t>=S.digest[0]){S.digest.shift();if(S.fluffs.length<6)S.fluffs.push({x:rnd(10,85),y:rnd(0,14)})}
+    if(!sl&&Math.random()<1/600&&S.fluffs.length<4)S.fluffs.push({x:rnd(10,85),y:rnd(0,14)});
     S.clean=clamp(S.clean-1/12-S.fluffs.length/20+(S.placed.includes('plant')?1/40:0));
     if(!sl&&!S.sick){
       let p=1/5000; if(S.clean<25)p+=1/250; if(S.weight>ideal()*1.5)p+=1/500; if(S.snacks>4)p+=1/800;
@@ -613,7 +636,7 @@ function simulate(now){
       if(S.call.type==='need'&&!nd)S.call=null;
       else if(S.call&&S.call.min>15){if(S.call.type==='need'&&!S.call.missed){S.stats.miss++;S.call.missed=1}if(S.call.type==='fake')S.call=null}}
     else if(nd)S.call={type:'need',min:0,t};
-    else if(!sl&&S.stage>=3&&Math.random()<1/150)S.call={type:'fake',min:0,t};
+    else if(!sl&&S.stage>=3&&Math.random()<(P('fake')||1)/150)S.call={type:'fake',min:0,t};
   }
   S.last=t;
 }
@@ -853,6 +876,9 @@ function renderCell(){
    <div class="kv">たいちょう<span><b>${['げんき','<span style="color:#c77">よわっている</span>','<span style="color:#c0392b">きとく！</span>'][weakLv()]}</b></span></div>
    <div class="kv">たいじゅう<span><b>${S.weight}g</b>（${body}）</span></div>
    <div class="kv">しつけ<span><b>${'⭐'.repeat(Math.round(S.disc/20))||'－'}</b></span></div>
+   <div class="kv">せいかく<span><b>${isEgg()?'？？？':PERS[S.pers].n}</b></span></div>
+   <div class="kv">すき／にがて<span><b>${S.known[S.like]?FOODS[S.like].i:'？'} ／ ${S.known[S.hate]?FOODS[S.hate].i:'？'}</b></span></div>
+   <div class="kv">ねる じかん<span><b>${hh(bedHours()[0])}〜${hh(bedHours()[1])}</b></span></div>
    <div class="kv">けいろ<span><b>${S.rainbow?'🌈 ':''}${colorName(S)}</b></span></div>
    <div class="kv">すんでいる ばしょ<span><b>${FIELDS[S.field].icon}${FIELDS[S.field].n}</b></span></div>
    <div class="kv">${nx?'つぎの しんか':'じゅみょう'}<span><b>${nx?'あと '+fmtLeft(nx.at-(Date.now()-S.born)):(S.lifeEnd?'あと やく'+Math.max(1,Math.ceil((S.lifeEnd-Date.now())/DAY))+'にち':'－')}</b></span></div>
@@ -878,13 +904,21 @@ function busy(){
   if(S.sleeping){setFace('angry',1500,'むにゃ…ねてるの！');S.mood=clamp(S.mood-3);return true}
   return false;
 }
+function iyaiya(what){
+  if(S.stage<3||isEgg())return false;
+  const p=Math.max(0,(50-S.disc)/100*.6+(P('iya')||0));
+  if(Math.random()>=p)return false;
+  setFace('angry',2200,pick(['いやいや！','やだ〜！','ぷいっ','あとで〜']));fx('👎');
+  if(!S.call)S.call={type:'fake',min:0,iya:what};
+  toast('いやいや… 📢しかる で しつけよう');save();render();return true;
+}
 function spoil(){if(S.call&&S.call.type==='fake'){S.disc=Math.max(0,S.disc-10);S.call=null;toast('わがままを きいちゃった…（しつけ ダウン）')}}
 function answered(){if(S.call&&S.call.type==='need'&&!needs())S.call=null}
 function foodMenu(){
   if(busy())return;
   const base=[{id:'bread',i:'🥐',n:'どんぐりパン',d:'おなか +35'},{id:'berry',i:'🍓',n:'もりのベリー',d:'おなか +15・ごきげん +10'},{id:'honey',i:'🍯',n:'はちみつ（おやつ）',d:'ごきげん +25・たべすぎ注意'}];
   const owned=['soup','cake'].filter(id=>S.inv[id]>0).map(id=>({...shopItem(id),own:S.inv[id]}));
-  $('#foodOpts').innerHTML=[...base,...owned].map(f=>`<button data-f="${f.id}"><b>${f.i}</b><div>${f.n}${f.own?` <span class="own">×${f.own}</span>`:''}<small>${f.d}</small></div></button>`).join('')+`<button data-f="x"><b>✖️</b><div>やめる</div></button>`;
+  $('#foodOpts').innerHTML=[...base,...owned].map(f=>`<button data-f="${f.id}"><b>${f.i}</b><div>${f.n}${S.known[f.id]==='like'?' 💖':S.known[f.id]==='hate'?' 💢':''}${f.own?` <span class="own">×${f.own}</span>`:''}<small>${f.d}</small></div></button>`).join('')+`<button data-f="x"><b>✖️</b><div>やめる</div></button>`;
   $('#foodOpts').querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>feed(b.dataset.f));
   $('#pFood').classList.add('on');
 }
@@ -894,6 +928,8 @@ function feed(kind){
   const snack=kind==='honey'||kind==='cake';
   if(!snack&&S.hunger>=95){setFace('angry',1800,'もう おなかいっぱい！');return}
   if(S.sick&&kind!=='soup'){setFace('cry',1800,'…たべたくない');return}
+  if(kind===S.hate&&Math.random()<.5){S.known[kind]='hate';setFace('angry',2000,`${FOODS[kind].n}… きらい！`);fx('💢');save();return}
+  if(iyaiya('feed'))return;
   const today=new Date().toDateString(); if(S.snackDay!==today){S.snackDay=today;S.snacks=0}
   spoil();
   const ic={bread:'🥐',berry:'🍓',honey:'🍯',soup:'🍲',cake:'🍰'}[kind];
@@ -903,13 +939,18 @@ function feed(kind){
   if(kind==='soup'){S.inv.soup--;S.hunger=clamp(S.hunger+50);S.mood=clamp(S.mood+5);S.weight+=2}
   if(kind==='cake'){S.inv.cake--;S.snacks++;S.stats.snack++;S.mood=clamp(S.mood+40);S.hunger=clamp(S.hunger+10);S.weight+=5}
   S.care++;S.stats.feed++;food.textContent=ic;food.style.display='block';answered();
-  setFace('eat',2600,snack&&S.snacks>3?'あまあま…たべすぎかも…':'もぐもぐ…おいしい！');
+  if(kind!=='honey')S.digest.push(Date.now()+rnd(8,20)*MIN);
+  const liked=kind===S.like, hated=kind===S.hate;if(liked||hated)S.known[kind]=liked?'like':'hate';
+  if(liked)S.mood=clamp(S.mood+15);if(hated)S.mood=clamp(S.mood-5);if(P('food'))S.mood=clamp(S.mood+P('food'));
+  setFace(hated?'angry':'eat',2600,liked?'だいすき！ もっと〜！':hated?'…にがて…':snack&&S.snacks>3?'あまあま…たべすぎかも…':'もぐもぐ…おいしい！');
+  if(liked)for(let i=0;i<3;i++)setTimeout(()=>fx('💖'),150+i*300);
   for(let i=0;i<3;i++)setTimeout(()=>fx('💕'),i*300);
   setTimeout(()=>food.style.display='none',2400);save();render();
 }
 function bath(){
   if(busy())return;
-  const n=S.fluffs.length;S.fluffs=[];S.yarn+=n;S.clean=100;S.care++;S.stats.bath++;S.mood=clamp(S.mood+(S.mood>50?-5:5));answered();
+  if(P('dirty')!==2&&iyaiya('bath'))return;
+  const n=S.fluffs.length;S.fluffs=[];S.yarn+=n;S.clean=100;S.care++;S.stats.bath++;S.mood=clamp(S.mood+(P('dirty')?15:(S.mood>50?-5:5)));answered();
   setFace('surprised',1400,'ひゃっ！つめたい！');for(let i=0;i<6;i++)setTimeout(()=>fx('🫧'),i*180);
   setTimeout(()=>setFace('laugh',1800,'ふわっふわ〜'),1500);
   if(n)toast(`けだまを ${n}こ そうじ → 🧶 けいと +${n}`);save();render();
@@ -924,13 +965,14 @@ function light(){
   if(evoBusy)return;
   S.lights=!S.lights;
   if(isEgg()){save();render();return}
-  if(!S.lights){if(isNight()||S.energy<60){S.sleeping=true;speak('おやすみ…',1500)}else setFace('surprised',1800,'まだ ねむくないよ？')}
+  if(!S.lights){if(S.sleeping){speak('すやすや…',1200)}else if(isBed()||S.energy<60){S.sleeping=true;S.nap=!isBed();speak('おやすみ…',1500)}else setFace('surprised',1800,`まだ ねむくないよ？（${hh(bedHours()[0])}に ねるよ）`)}
+  else if(S.sleeping&&isBed()){S.mood=clamp(S.mood-8);S.lights=false;setFace('angry',1800,'まだ よるだよ… まぶしい！');save();render();return}
   else if(S.sleeping){if(S.energy<70){S.mood=clamp(S.mood-8);setFace('angry',2200,'まぶしい〜！')}S.sleeping=false;if(S.energy>=70)setFace('wave',1800,'おはよう！')}
   save();render();
 }
 function scold(){
   if(busy())return;
-  if(S.call&&S.call.type==='fake'){S.disc=Math.min(100,S.disc+25);S.call=null;S.care++;setFace('cry',2000,'…ごめんなさい');toast('📢 しつけ アップ！');beep([440,330])}
+  if(S.call&&S.call.type==='fake'){S.disc=Math.min(100,S.disc+25*(P('disc')||1));S.call=null;S.care++;setFace('cry',2000,'…ごめんなさい');toast('📢 しつけ アップ！');beep([440,330])}
   else{S.mood=clamp(S.mood-15);S.disc=Math.max(0,S.disc-5);setFace('cry',2000,'なんで おこるの…？');toast('わるいこと してないのに…')}
   save();render();
 }
@@ -938,7 +980,7 @@ function pet(){
   if(evoBusy)return;
   if(isEgg()){wobble();speak('ころころ…あったかい',1500);S.stats.pet++;return}
   if(S.sleeping){setFace('sleep',1200);speak('すぴー…',1200);return}
-  S.mood=clamp(S.mood+4);S.care+=0.25;S.stats.pet++;
+  S.mood=clamp(S.mood+4*(P('pet')||1));S.care+=0.25;S.stats.pet++;
   const i=Math.floor(Math.random()*3);setFace(['shy','laugh','wink'][i],1600,['えへへ','もふもふ〜','くすぐったい！'][i]);
   fx('💗');save();render();
 }
@@ -967,13 +1009,14 @@ function playMenu(){
   if(S.sick){setFace('cry',2000,'からだが だるい…');return}
   if(S.energy<15){setFace('cry',2000,'つかれた…');return}
   if(S.hunger<15){setFace('angry',2000,'おなかすいて うごけない！');return}
+  if(iyaiya('play'))return;
   menu('なにして あそぶ？','',[
     {i:'🌰',t:'どんぐりキャッチ',s:'おちてくる どんぐりを あつめよう',f:()=>{closeMenu();gameCatch()}},
     {i:'↔️',t:'どっちむき？',s:'もふもふが むく ほうこうを あてよう',f:()=>{closeMenu();gameLR()}},
     {i:'🎾',t:'ぴょんぴょん あそび',s:'かんたんに あそぶ',f:()=>{closeMenu();jumpPlay()}},
     {i:'✖️',t:'やめる'}]);
 }
-function afterPlay(mood,acorn,w){spoil();S.mood=clamp(S.mood+mood);S.energy=clamp(S.energy-10);S.hunger=clamp(S.hunger-5);S.weight=Math.max(Math.round(ideal()*.8),S.weight-w);gainAcorn(acorn);S.care++;S.stats.play++;answered();save();render()}
+function afterPlay(mood,acorn,w){spoil();S.mood=clamp(S.mood+mood*(P('play')||1));S.energy=clamp(S.energy-10);S.hunger=clamp(S.hunger-5);S.weight=Math.max(Math.round(ideal()*.8),S.weight-w);gainAcorn(acorn);S.care++;S.stats.play++;answered();save();render()}
 function jumpPlay(){
   const w=$('#mofuWrap');w.classList.remove('jump');void w.offsetWidth;w.classList.add('jump');setTimeout(()=>w.classList.remove('jump'),1900);
   setFace('jump',1900,'わーい！');for(let i=0;i<4;i++)setTimeout(()=>fx(['🎾','✨','🎵','⭐'][i]),i*350);
@@ -1138,9 +1181,10 @@ function info(){
   S.stats.info++;
   const days=Math.floor((Date.now()-S.born)/DAY);
   const st=isEgg()?'うまれるのを まっています':weakLv()>=2?'きとく！ すぐに おせわして！':weakLv()?'よわっています…':S.sleeping?'すやすや ねています':S.sick?'びょうき（けダニ）です':S.hunger<20?'おなかが すいて おこっています':S.clean<25?'からだが よごれて ないています':S.mood<20?'さみしがっています':S.call?.type==='fake'?'わがままを いっています':S.energy<20?'つかれています':'げんきです';
+  const persLine=isEgg()?'':`<br>せいかく：<b>${PERS[S.pers].n}</b><br><small>${PERS[S.pers].d}</small>`;
   const futures=stg().k==='teen'?'<br>なれるかも：'+TEENS[S.teen].to.map(f=>S.seen.includes('f_'+f)?FINALS[f].n:'？？？').join('・'):stg().k==='child'?'<br>つぎは：わかもの（？？？）':'';
   const anc=S.ancestors.length?'<div class="anc"><b>🌳 かけい</b><br>'+S.ancestors.map(a=>`${a.gen}せだい：${esc(a.name)}（${colorName(a)}の${FINALS[a.form]?.n||'もふもふ'}）${a.partner==='しんでしまった'?'…🪦':a.partner==='いえで'?'…いえで':a.partner==='ひとりだち'?'・ひとりだち':'× '+a.partner}`).join('<br>')+'</div>':'';
-  menu(S.name+' のようす',`すがた：<b>${curName()}</b>${futures}<br>いま：<b>${st}</b><br>だい${S.gen}せだい／${days}日め／おせわ ${Math.floor(S.care)}かい<br>🌰 ${S.acorns}　🧶 ${S.yarn}<br><small>くわしくは 🔬けのなか を みてね</small>${anc}`,[...(stg().k==='final'?[{i:'🌳',t:'もりに はなす',s:'えらんだ ばしょで くらしはじめる',f:releaseMenu}]:[]),{i:'👌',t:'とじる'}]);
+  menu(S.name+' のようす',`すがた：<b>${curName()}</b>${futures}${persLine}<br>いま：<b>${st}</b><br>だい${S.gen}せだい／${days}日め／おせわ ${Math.floor(S.care)}かい<br>🌰 ${S.acorns}　🧶 ${S.yarn}<br><small>くわしくは 🔬けのなか を みてね</small>${anc}`,[...(stg().k==='final'?[{i:'🌳',t:'もりに はなす',s:'えらんだ ばしょで くらしはじめる',f:releaseMenu}]:[]),{i:'👌',t:'とじる'}]);
   save();
 }
 function zukan(){
