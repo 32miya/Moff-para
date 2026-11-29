@@ -174,7 +174,7 @@ body.calling #call{display:inline}
 #plazaView:before{content:"🌳 🌲 🌳 🌲 🌳";position:absolute;top:13%;left:0;right:0;text-align:center;font-size:40px;letter-spacing:8px}
 .ptxt{position:absolute;top:calc(env(safe-area-inset-top) + 64px);left:0;right:0;text-align:center;font-size:12px;font-weight:800;color:#4a2e1c}
 .pz{position:absolute;width:88px;text-align:center;cursor:pointer;animation:stroll 9s ease-in-out infinite alternate}
-.pz img{width:100%;filter:drop-shadow(0 3px 2px #0004)}
+.pz .base{filter:drop-shadow(0 3px 2px #0004)}
 .pz span{display:inline-block;background:#fffa;border-radius:8px;padding:1px 6px;font-size:10px;font-weight:800}
 @keyframes stroll{0%{translate:-30px 0}50%{translate:20px -8px}100%{translate:40px 4px}}
 #foot .ft{position:absolute;bottom:1%;font-size:24px;z-index:4;cursor:pointer;animation:pop .4s ease-out,hop 1.2s ease-in-out infinite;opacity:.85}
@@ -198,6 +198,13 @@ body.calling #call{display:inline}
 .roomBg.on{display:block}
 .roomBg .blur{position:absolute;inset:-30px;background-size:cover;background-position:center;filter:blur(16px) brightness(.97)}
 .roomBg img{position:absolute;max-width:none}
+.mb{position:relative;width:100%}
+.mb .base{display:block;width:100%;position:relative;z-index:1}
+.mb .lk{position:absolute;inset:0;pointer-events:none}
+.mb .lk .pt{position:absolute;pointer-events:none;filter:drop-shadow(0 1px 1px #0003)}
+div.vpet,div.vme{height:auto}
+div.gImg{margin:8px auto 4px}
+.pzm{width:100%}
 #toast{position:absolute;left:50%;top:120px;transform:translateX(-50%);background:#5b351aee;color:#fff;padding:8px 14px;border-radius:20px;font-size:13px;font-weight:700;z-index:12;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap}
 #toast.show{opacity:1}
 </style>
@@ -863,17 +870,29 @@ function renderLook(wl){
   const show=S.stage>=3&&!wl&&!(evoBusy&&S.weakMin>=720);const sh=petShift();
   const w=S.wear||{};const gn=S.genes||{};
   const key=[show,sh,gn.horn,gn.ear,gn.tail,w.head,w.face,w.neck,curKey()].join('|');if(key===lookKey)return;lookKey=key;
-  const box=$('#look');let h='';
-  if(show){
+  const box=$('#look');let h=show?partsHTML(gn,w):'';
+  box.innerHTML=h;
+  box.querySelectorAll('img[data-k]').forEach(el=>setImg(el,IMG[el.dataset.k],sh));
+  box.querySelectorAll('img[data-w]').forEach(el=>el.src=IMG[el.dataset.w]);
+}
+function partsHTML(gn,w){
+  gn=gn||{};w=w||{};let h='';
+  {
     const hideHead=!!w.head;
     if(gn.tail>=0)h+=`<img class="pt" data-k="${PARTS.tail[gn.tail][0]}" style="z-index:0;right:-20%;bottom:6%;width:44%" alt="">`;
     if(gn.ear>=0&&!hideHead)h+=`<img class="pt" data-k="${PARTS.ear[gn.ear][0]}" style="z-index:0;bottom:60%;left:50%;width:${gn.ear===1?70:88}%;transform:translateX(-50%)" alt="">`;
     if(gn.horn>=0&&!hideHead){const pr=PARTS.horn[gn.horn];h+=`<img class="pt" data-k="${pr[0]}" style="z-index:0;bottom:${pr[2]?66:72}%;left:50%;width:${pr[2]?66:18}%;transform:translateX(-50%)" alt="">`}
     for(const s of ['neck','face','head'])if(w[s]){const it=wearItem(w[s]);if(it)h+=`<img class="pt wr" data-w="${it.id}" style="z-index:3;left:50%;transform:translateX(-50%);${it.css}" alt="">`}
   }
-  box.innerHTML=h;
-  box.querySelectorAll('img[data-k]').forEach(el=>setImg(el,IMG[el.dataset.k],sh));
-  box.querySelectorAll('img[data-w]').forEach(el=>el.src=IMG[el.dataset.w]);
+  return h;
+}
+// ほかの もふもふ（ともだち・ひろば）を パーツ・きせかえ つきで かく
+function drawMofu(el,p){
+  const shift=p.rainbow?0:(p.hue||0);
+  el.innerHTML=`<div class="mb"><img class="base" alt=""><div class="lk">${(p.stage>=3&&p.stage!=null)?partsHTML(p.genes,p.wear):''}</div></div>`;
+  setImg(el.querySelector('.base'),IMG[p.key]||IMG.o_front,shift);
+  el.querySelectorAll('.lk img[data-k]').forEach(i=>setImg(i,IMG[i.dataset.k],shift));
+  el.querySelectorAll('.lk img[data-w]').forEach(i=>i.src=IMG[i.dataset.w]);
 }
 
 /* ================= へやの はいけい ================= */
@@ -1304,9 +1323,9 @@ function netMig(s){s.net??={};const n=s.net;n.friends??={};n.handled??=[];n.diar
 
 /* ---------- 公開プロフィール ---------- */
 let pubT=0,pubTimer=null;
-function profile(){return{name:ngClean(S.name),code:NET.code,stage:S.stage,key:curKey(),hue:S.hue,rainbow:!!S.rainbow,field:S.field,gen:S.gen,maxGen:S.gen,placed:S.placed.slice(0,12),adult:stg().k==='final',form:S.form||'',zukan:S.seen.length,bestCatch:N().bestCatch||0,sleeping:!!S.sleeping}}
+function profile(){return{name:ngClean(S.name),code:NET.code,stage:S.stage,key:curKey(),hue:S.hue,rainbow:!!S.rainbow,field:S.field,gen:S.gen,maxGen:S.gen,placed:S.placed.slice(0,12),adult:stg().k==='final',form:S.form||'',zukan:S.seen.length,genes:S.genes||null,wear:S.wear||{},bestCatch:N().bestCatch||0,sleeping:!!S.sleeping}}
 let pubSig='';
-function publishSoon(force){if(!NET.ready||!S)return;const now=Date.now();const sig=[curKey(),S.hue,S.rainbow,S.field,S.placed.join(),S.name,S.gen,S.sleeping].join('|');if(sig!==pubSig){pubSig=sig;force=true}clearTimeout(pubTimer);if(force||now-pubT>60000){pubT=now;NET.publish(profile()).catch(e=>console.warn(e))}else pubTimer=setTimeout(()=>publishSoon(true),60000-(now-pubT))}
+function publishSoon(force){if(!NET.ready||!S)return;const now=Date.now();const sig=[curKey(),S.hue,S.rainbow,S.field,S.placed.join(),S.name,S.gen,S.sleeping,JSON.stringify(S.genes),JSON.stringify(S.wear)].join('|');if(sig!==pubSig){pubSig=sig;force=true}clearTimeout(pubTimer);if(force||now-pubT>60000){pubT=now;NET.publish(profile()).catch(e=>console.warn(e))}else pubTimer=setTimeout(()=>publishSoon(true),60000-(now-pubT))}
 let evBuf=0,evTimer=null;
 function gainAcorn(n){S.acorns+=n;S.stats.acorn=(S.stats.acorn||0)+n;N().evMine[weekId()]=(N().evMine[weekId()]||0)+n;evBuf+=n;if(NET.ready&&!evTimer)evTimer=setTimeout(()=>{const b=Math.min(60,evBuf);evBuf=0;evTimer=null;NET.eventAdd(weekId(),b).catch(()=>{})},20000)}
 function diary(t){N().diary.unshift({t,at:Date.now()});N().diary=N().diary.slice(0,40)}
@@ -1393,7 +1412,7 @@ async function friendSheet(uid){
   let p=null;try{p=await NET.getProfile(uid)}catch(e){}
   const adult=stg().k==='final', pAdult=p&&p.adult;
   const lv=f.love||0;
-  const info=p?`<img class="gImg" id="fsImg" alt=""><b>${esc(ngClean(p.name))}</b>（${colorName(p)}の ${keyName(p.key)}）<br>${FIELDS[p.field]?.icon||''}${FIELDS[p.field]?.n||''}・${p.gen}せだい・最終ログイン ${agoText(p.lastSeen)}<div class="hearts">${heartStr(lv)}</div>`:'<p>じょうほうが よめなかった</p>';
+  const info=p?`<div class="gImg" id="fsImg"></div><b>${esc(ngClean(p.name))}</b>（${colorName(p)}の ${keyName(p.key)}）<br>${FIELDS[p.field]?.icon||''}${FIELDS[p.field]?.n||''}・${p.gen}せだい・最終ログイン ${agoText(p.lastSeen)}<div class="hearts">${heartStr(lv)}</div>`:'<p>じょうほうが よめなかった</p>';
   menu(f.name+' と',info,[
     {i:'🏡',t:'あそびに いく',s:'あいての ロッジを たずねる',f:()=>p&&visit(p)},
     {i:'🎁',t:'おくりもの',f:()=>giftMenu(uid)},
@@ -1402,7 +1421,7 @@ async function friendSheet(uid){
     ...(adult&&pAdult&&lv>=100?[{i:'🧶',t:'けだまわけに さそう',s:'あいてが うけると 玉が うまれる',f:()=>{NET.send(uid,{type:'breedReq',fromName:ngClean(S.name),hue:S.hue,rainbow:!!S.rainbow,form:S.form,genes:S.genes});toast('🧶 おさそいを おくったよ')}}]:[{i:'🧶',t:'けだまわけ',s:'おたがい おとなで なかよし💗5つに なったら',dis:true}]),
     {i:'👋',t:'ともだちを やめる',f:()=>menu('ほんとうに やめる？',`${esc(f.name)} と ともだちを やめるよ`,[{i:'👋',t:'やめる',f:()=>{delete N().friends[uid];NET.send(uid,{type:'unfriend',fromName:ngClean(S.name)}).catch(()=>{});save();toast('ともだちを やめたよ')}},{i:'✖️',t:'もどる'}])},
     {i:'👌',t:'とじる'}]);
-  if(p)setImg($('#fsImg'),IMG[p.key]||IMG.o_front,p.hue);
+  if(p)drawMofu($('#fsImg'),p);
 }
 function agoText(t){if(!t)return '－';const m=Math.floor((Date.now()-t)/MIN);return m<5?'いま':m<60?m+'ふんまえ':m<1440?Math.floor(m/60)+'じかんまえ':Math.floor(m/1440)+'にちまえ'}
 function stampMenu(uid,type,extra={}){
@@ -1440,12 +1459,12 @@ function visit(p){
   show('vForest',p.field==='forest');show('vLake',p.field==='lake');show('vSky',p.field==='sky');
   const vf=svg.querySelector('[data-id="stars"]');if(vf)vf.setAttribute('opacity',isNight()?1:0);
   v.innerHTML=`<div class="vsc"></div><div class="vdeco">${(p.placed||[]).map(id=>{const it=shopItem(id);return it?`<div class="dc" style="left:${it.x}%;bottom:${it.y}%">${it.i}</div>`:''}).join('')}</div>
-   <img class="vpet" id="vPet" alt=""><img class="vme" id="vMe" alt="">
+   <div class="vpet" id="vPet"></div><div class="vme" id="vMe"></div>
    <div class="vtitle">🏡 ${esc(ngClean(p.name))} の ロッジ ${p.sleeping?'💤':''}</div>
    <div class="vbar"><button id="vPlay"><b>🎾</b>あそぶ</button><button id="vStamp"><b>💌</b>おてがみ</button><button id="vLike"><b>👍</b>いいね</button><button id="vBack"><b>🏡</b>かえる</button></div>`;
   v.querySelector('.vsc').appendChild(svg);
   const rb=document.createElement('div');rb.className='roomBg';rb.innerHTML='<div class="blur"></div><img alt="">';rb.style.zIndex=0;v.querySelector('.vsc').appendChild(rb);if(placeRoom(rb,p.field))svg.style.visibility='hidden';
-  setImg($('#vPet'),IMG[p.key]||IMG.o_front,p.hue);setImg($('#vMe'),IMG[curKey()],S.hue);
+  drawMofu($('#vPet'),p);drawMofu($('#vMe'),{key:curKey(),hue:S.hue,rainbow:S.rainbow,stage:S.stage,genes:S.genes,wear:S.wear});
   v.classList.add('on');
   const isF=!!N().friends[p.uid];
   $('#vBack').onclick=()=>{v.classList.remove('on');visiting=null};
@@ -1578,16 +1597,16 @@ async function plaza(){
   if(!list.length){v.querySelector('.ptxt').textContent='いまは だれも いないみたい…';return}
   v.querySelector('.ptxt').textContent='タップすると プロフィールが みられるよ';
   list.slice(0,12).forEach((p,i)=>{const d=document.createElement('div');d.className='pz';d.style.left=rnd(5,75)+'%';d.style.top=rnd(18,68)+'%';d.style.animationDelay=(-Math.random()*8)+'s';
-    d.innerHTML=`<img alt=""><span>${esc(ngClean(p.name))}</span>`;setImg(d.querySelector('img'),IMG[p.key]||IMG.o_front,p.hue);d.onclick=()=>plazaCard(p);v.appendChild(d)});
+    d.innerHTML=`<div class="pzm"></div><span>${esc(ngClean(p.name))}</span>`;drawMofu(d.querySelector('.pzm'),p);d.onclick=()=>plazaCard(p);v.appendChild(d)});
 }
 function plazaCard(p){
   const isF=!!N().friends[p.uid];
-  menu(ngClean(p.name),`<img class="gImg" id="pcImg" alt=""><b>${colorName(p)}の ${keyName(p.key)}</b><br>${FIELDS[p.field]?.icon||''}${FIELDS[p.field]?.n||''}・${p.gen}せだい・ずかん ${p.zukan||0}<br>👍 ${p.likes||0}　さいご ${agoText(p.lastSeen)}`,[
+  menu(ngClean(p.name),`<div class="gImg" id="pcImg"></div><b>${colorName(p)}の ${keyName(p.key)}</b><br>${FIELDS[p.field]?.icon||''}${FIELDS[p.field]?.n||''}・${p.gen}せだい・ずかん ${p.zukan||0}<br>👍 ${p.likes||0}　さいご ${agoText(p.lastSeen)}`,[
     {i:'🏡',t:'ロッジを のぞく',f:()=>{$('#plazaView').classList.remove('on');visit(p)}},
     {i:'👍',t:'いいね',f:()=>likeP(p)},
     ...(isF?[]:[{i:'🤝',t:'ともだち しんせい',f:()=>sendFriendReq(null,p.uid)}]),
     {i:'👌',t:'とじる'}]);
-  setImg($('#pcImg'),IMG[p.key]||IMG.o_front,p.hue);
+  drawMofu($('#pcImg'),p);
 }
 
 /* ---------- イベント・ランキング ---------- */
