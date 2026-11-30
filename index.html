@@ -209,6 +209,18 @@ div.gImg{margin:8px auto 4px}
 .pzm{width:100%}
 #toast{position:absolute;left:50%;top:120px;transform:translateX(-50%);background:#5b351aee;color:#fff;padding:8px 14px;border-radius:20px;font-size:13px;font-weight:700;z-index:12;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap}
 #toast.show{opacity:1}
+
+.ftWrap{display:flex;flex-direction:column;align-items:center;gap:0;max-height:56vh;overflow:auto;padding:4px 0}
+.ftRow{display:flex;align-items:center;gap:8px;background:#fff;border:2px solid #e2c9a6;border-radius:12px;padding:6px 10px}
+.ftRow.now{border-color:#7b5bb5;background:#f4efff}
+.ftGen{font-size:11px;font-weight:800;color:#8a5a33;writing-mode:vertical-rl}
+.ftPair{display:flex;align-items:center;gap:6px}.ftM{width:72px;text-align:center}.ftM small{font-size:10px;display:block;line-height:1.2}
+.ftImg{width:60px;margin:0 auto}.ftX{color:#d0427a;font-size:18px}.ftTag{font-size:11px;font-weight:800}
+.ftLine{color:#c99a63;line-height:1;font-size:18px}
+.pzGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0;max-height:50vh;overflow:auto}
+.pzGrid div{background:#fff;border:2px solid #e2c9a6;border-radius:10px;padding:4px;font-size:10px;line-height:1.3}.pzGrid img{width:48px;height:48px;object-fit:contain;display:block;margin:0 auto}
+.pzGrid b{display:block;font-size:11px}.pzGrid .no img{filter:brightness(0);opacity:.2}
+#mapView .nf{cursor:pointer}#mapView .nf.locked{opacity:.85}
 </style>
 </head>
 <body>
@@ -622,7 +634,7 @@ const wearItem=id=>WEAR.find(w=>w.id===id);
 function randGenes(){const r=a=>Math.random()<.45?Math.floor(Math.random()*a.length):-1;return{horn:r(PARTS.horn),ear:r(PARTS.ear),tail:r(PARTS.tail)}}
 function mixGenes(a,b){const o={};for(const k of ['horn','ear','tail']){o[k]=Math.random()<.1?(Math.random()<.5?-1:Math.floor(Math.random()*5)):(Math.random()<.5?(a?.[k]??-1):(b?.[k]??-1))}return o}
 function geneName(gn){if(!gn)return 'なし';const t=['horn','ear','tail'].filter(k=>gn[k]>=0).map(k=>PARTS[k][gn[k]][1]);return t.length?t.join('・'):'なし'}
-function noteParts(){S.partsSeen??=[];for(const k of ['horn','ear','tail'])if(S.genes?.[k]>=0){const id=PARTS[k][S.genes[k]][0];if(!S.partsSeen.includes(id))S.partsSeen.push(id)}}
+function noteParts(){try{notePartsFirst()}catch(e){}S.partsSeen??=[];for(const k of ['horn','ear','tail'])if(S.genes?.[k]>=0){const id=PARTS[k][S.genes[k]][0];if(!S.partsSeen.includes(id))S.partsSeen.push(id)}}
 const FACE={idle:null,side:'o_side',back:'o_back',laugh:'o_laugh',wink:'o_wink',shy:'e_shy',eat:'e_eat',jump:'e_jump',angry:'e_angry',cry:'o_cry',sleep:'e_sleep',question:'o_question',surprised:'o_surprised',wave:'e_wave'};
 const BADGE={angry:'💢',cry:'💧',sleep:'💤',question:'❓',surprised:'❗',laugh:'🎵',eat:'😋',shy:'💗',wink:'⭐',jump:'✨'};
 
@@ -768,8 +780,10 @@ function decideFinal(){
      ['penguin',S.field==='lake'&&(m===12||m<=2),5],['mochi',P==='nonbiri'&&(m===1||d.pet+d.feed>=40),5],['cake',P==='kuishinbo'&&d.snack>=8,5],['plush',P==='amaenbo'&&d.pet>=25,5],
      ['lion',P==='genki'&&d.play>=15,5],['flame',(m>=6&&m<=8)&&d.play>=20,5],['golem',g.horn>=0&&d.acorn>=20,5],['thunder',P==='wagamama'&&S.disc<40,6],['cactus',d.bath<=1&&d.neglect<60,4],['owl',d.info>=6&&d.night>=60,4],['toy',d.games>=12,4]].filter(x=>x[1]);
    if(sp.length&&Math.random()<.6)return sp.sort((a,b)=>b[2]-a[2])[0][0]}
+  {const r=rareFinal(d);if(r)return r}
   const fm=S.fmin||{},tot=Object.values(fm).reduce((a,b)=>a+b,0);const main=Object.entries(fm).sort((a,b)=>b[1]-a[1])[0];
   if(main&&tot>0&&main[1]/tot>.6&&Math.random()<.5){const F=main[0],np=S.pers==='nonbiri'?20:0;
+    if(NEW_FIELDS[F]){const nf=newFieldForm(F,d);if(nf)return nf}
     const fs={lake:{mermaid:d.play*2,jelly:d.snack*3+d.info*2+np,lily:d.bath*2+d.pet},sky:{wing:d.play*2,cloud:d.bath+d.feed*.5+np,star:d.night*.2+5},forest:{kinoko:d.feed*1.5,donguri:d.acorn*1.2,koke:d.pet*1.2+np}}[F];
     if(fs)return Object.entries(fs).sort((a,b)=>b[1]-a[1])[0][0]}
   const sc={king:d.acorn*1.2,knight:d.play*2+S.disc*.3,ninja:d.night*.15,wizard:d.snack*3+(S.weight>ideal()*1.3?15:0),cyber:d.info*2+d.games*3,angel:d.pet*1.2,snow:(m===12||m<=2)?30:0,sakura:(m>=3&&m<=5)?30:0,gold:0};
@@ -780,7 +794,7 @@ function enterStage(){
   const k=stg().k;
   if(k==='child')S.child=decideChild();
   if(k==='teen')S.teen=decideTeen();
-  if(k==='final'){S.form=decideFinal();S.lifeEnd=S.born+stg().at+rnd(5,9)*DAY}
+  if(k==='final'){addW(20);S.form=decideFinal();S.lifeEnd=S.born+stg().at+rnd(5,9)*DAY}
   S.mark=snap();S.hinted=null;if(k==='baby')noteParts();if(k==='teen')S.fmin={};
   if(!S.seen.includes(curKey()))S.seen.push(curKey());
 }
@@ -969,7 +983,8 @@ function drawMofu(el,p){
 /* ================= へやの はいけい ================= */
 const ROOMS={forest:{k:'bg_forest',r:1.7915,rx:.5,ry:.66,top0:120},lake:{k:'bg_lake',r:1402/820,rx:.535,ry:.896},sky:{k:'bg_sky',r:1469/820,rx:.55,ry:.83}};
 function placeRoom(box,field){
-  const R=ROOMS[field];if(!R||!IMG[R.k]){box.classList.remove('on');return false}
+  const sk=field==='forest'&&SEASON_ROOM[evSeason()];
+  const R=(sk&&IMG[sk]?{...ROOMS.forest,k:sk}:null)||(ROOMS[field]&&IMG[ROOMS[field].k]?ROOMS[field]:null)||ROOMS[{flower:'forest',snowmt:'lake',cave:'forest'}[field]]||ROOMS[field];if(!R||!IMG[R.k]){box.classList.remove('on');return false}
   box.classList.add('on');const img=box.querySelector('img'),bl=box.querySelector('.blur');
   if(img.dataset.k!==R.k){img.src=IMG[R.k];img.dataset.k=R.k;bl.style.backgroundImage=`url(${IMG[R.k]})`}
   const a=$('#app').getBoundingClientRect(),st=$('#stage').getBoundingClientRect();
@@ -1004,7 +1019,7 @@ function renderMap(){
    <g class="area" data-f="sky"><ellipse cx="237" cy="130" rx="95" ry="55" fill="transparent"/><rect x="185" y="186" width="104" height="24" rx="12" fill="#fff8ecdd"/><text x="237" y="203" text-anchor="middle" font-size="14" font-weight="800" fill="#4a2e1c">そらの しま</text></g>
    <g class="area" data-f="lake"><ellipse cx="335" cy="415" rx="80" ry="65" fill="transparent"/><rect x="278" y="478" width="104" height="24" rx="12" fill="#fff8ecdd"/><text x="330" y="495" text-anchor="middle" font-size="14" font-weight="800" fill="#4a2e1c">みずうみ</text></g>
    <g class="area" data-f="forest"><ellipse cx="85" cy="400" rx="90" ry="95" fill="transparent"/><rect x="38" y="478" width="104" height="24" rx="12" fill="#fff8ecdd"/><text x="90" y="495" text-anchor="middle" font-size="14" font-weight="800" fill="#4a2e1c">もりの ロッジ</text></g>
-   ${relSvg()}${pin('forest',88,322)}${pin('lake',320,375)}${pin('sky',237,72)}
+   ${worldMapSvg()}${relSvg()}${pin('forest',88,322)}${pin('lake',320,375)}${pin('sky',237,72)}${Object.entries(NEW_FIELDS).map(([k,f])=>pin(k,f.pos[0],f.pos[1]-62)).join('')}
    <text x="200" y="548" text-anchor="middle" font-size="12" fill="#4a2e1c">ばしょを タップすると ひっこしできるよ（🧶${MOVE_COST}こ）</text><text x="200" y="572" text-anchor="middle" font-size="14" font-weight="800" fill="#4a2e1c">🧶 ${S.yarn}　🌰 ${S.acorns}　🍁${N().treasure.forest||0} 🐚${N().treasure.lake||0} ☁️${N().treasure.sky||0}</text>
   </svg>`;
   const mp=$('#mapPet');if(mp&&S.dead)mp.setAttribute('href',IMG.grave);else if(mp){const u=recolorURL(IMG[curKey()],S.hue,()=>{const e=$('#mapPet');if(e)e.setAttribute('href',recolorURL(IMG[curKey()],S.hue))});mp.setAttribute('href',u)}
@@ -1013,6 +1028,7 @@ function renderMap(){
 }
 function moveField(f){
   const F=FIELDS[f];
+  if(F.lv&&W().lv<F.lv){menu('🔒 '+F.n,`もりレベル <b>${F.lv}</b> に なると ひっこせるよ。<br><small>おせわ・デート・みっくちゅ・あそびで もりが そだつよ（いま Lv${W().lv}、つぎまで ${wNext()??0}）</small>`,[{i:'👌',t:'とじる'}]);return}
   if(f===S.field){menu(F.icon+' '+F.n,F.d+'<br><br>いまは ここに すんでいるよ',[{i:'👌',t:'とじる'}]);return}
   menu(F.icon+' '+F.n+' へ ひっこす？',F.d+`<br><br>🧶 けいと ${MOVE_COST}こ つかうよ（いま ${S.yarn}こ）<br><small>けいとは けだまを そうじすると ふえるよ</small>`,[
     {i:'🧳',t:'ひっこす',f:()=>{if(S.yarn<MOVE_COST){toast('けいとが たりないよ');return}if(isEgg()||S.sleeping){toast('いまは うごけないよ');return}
@@ -1077,7 +1093,7 @@ function foodMenu(){
   $('#foodOpts').querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>feed(b.dataset.f));
   $('#pFood').classList.add('on');
 }
-function feed(kind){
+function feed(kind){addW(1,'care');
   $('#pFood').classList.remove('on'); if(kind==='x'||busy())return;
   const food=$('#food');
   const snack=kind==='honey'||kind==='cake';
@@ -1102,7 +1118,7 @@ function feed(kind){
   for(let i=0;i<3;i++)setTimeout(()=>fx('💕'),i*300);
   setTimeout(()=>food.style.display='none',2400);save();render();
 }
-function bath(){
+function bath(){addW(1,'care');
   if(busy())return;
   if(P('dirty')!==2&&iyaiya('bath'))return;
   const n=S.fluffs.length;S.fluffs=[];S.yarn+=n;S.clean=100;S.care++;S.stats.bath++;S.mood=clamp(S.mood+(P('dirty')?15:(S.mood>50?-5:5)));answered();
@@ -1147,7 +1163,7 @@ function wakeUp(){
   }else setFace('wave',1800,'おはよう！');
   save();render();
 }
-function pet(){
+function pet(){if(!S.sleeping)addW(1,'care');
   if(evoBusy)return;
   if(isEgg()){wobble();speak('ころころ…あったかい',1500);S.stats.pet++;return}
   if(S.sleeping){
@@ -1189,7 +1205,7 @@ function playMenu(){
     {i:'🎾',t:'ぴょんぴょん あそび',s:'かんたんに あそぶ',f:()=>{closeMenu();jumpPlay()}},
     {i:'✖️',t:'やめる'}]);
 }
-function afterPlay(mood,acorn,w){spoil();S.mood=clamp(S.mood+mood*(P('play')||1));S.energy=clamp(S.energy-10);S.hunger=clamp(S.hunger-5);S.weight=Math.max(Math.round(ideal()*.8),S.weight-w);gainAcorn(acorn);S.care++;S.stats.play++;answered();save();render()}
+function afterPlay(mood,acorn,w){addW(2,'care');spoil();S.mood=clamp(S.mood+mood*(P('play')||1));S.energy=clamp(S.energy-10);S.hunger=clamp(S.hunger-5);S.weight=Math.max(Math.round(ideal()*.8),S.weight-w);gainAcorn(acorn);S.care++;S.stats.play++;answered();save();render()}
 function jumpPlay(){
   const w=$('#mofuWrap');w.classList.remove('jump');void w.offsetWidth;w.classList.add('jump');setTimeout(()=>w.classList.remove('jump'),1900);
   setFace('jump',1900,'わーい！');for(let i=0;i<4;i++)setTimeout(()=>fx(['🎾','✨','🎵','⭐'][i]),i*350);
@@ -1242,7 +1258,7 @@ function gameLR(){
 /* ================= おみせ・もようがえ ================= */
 let shopTab='food';
 function shop(){
-  const list=shopTab==='wear'?WEAR.map(w=>({id:w.id,i:'',img:w.id,n:w.n,p:w.p,d:{head:'あたま',face:'かお',neck:'くび',back:'せなか'}[w.s]+'に つける',t:'wear'})):SHOP.filter(s=>!s.hidden&&(!s.season||s.season===season())&&(shopTab==='food'?s.t==='food':s.t!=='food'));
+  const list=shopTab==='wear'?WEAR.filter(w=>IMG[w.id]&&seasonWearOk(w)).map(w=>({id:w.id,i:'',img:w.id,n:w.n,p:w.p,d:(w.season?'⏳きかんげんてい・':'')+{head:'あたま',face:'かお',neck:'くび',back:'せなか'}[w.s]+'に つける',t:'wear'})):SHOP.filter(s=>!s.hidden&&(!s.season||s.season===season())&&(shopTab==='food'?s.t==='food':s.t!=='food'));
   const body=`<div class="shopTab"><button data-t="food" class="${shopTab==='food'?'on':''}">🍲 たべもの</button><button data-t="furn" class="${shopTab==='furn'?'on':''}">🎠 へや</button><button data-t="wear" class="${shopTab==='wear'?'on':''}">🎀 きせかえ</button></div><div style="font-weight:800;margin-bottom:6px">🌰 どんぐり ${S.acorns}こ</div><div class="menuScroll">`+
     list.map(s=>{const owned=s.t==='wear'?S.wearOwned.includes(s.id):s.t!=='food'&&S.owned.includes(s.id);const have=s.t==='food'?(S.inv[s.id]||0):0;
       return `<button data-b="${s.id}" ${owned?'disabled style="opacity:.5"':''}><b>${s.img?`<img src="${IMG[s.img]}" style="width:30px;height:30px;object-fit:contain">`:s.i}</b><div>${s.n} <span class="own">${owned?'かった！':have?'もってる ×'+have:''}</span><small>🌰${s.p}・${s.d}</small></div></button>`}).join('')+'</div>';
@@ -1329,7 +1345,7 @@ function breed(f,preset){
   setTimeout(()=>$('#evoFlash').classList.add('go'),1200);
   const boost=S.owned.includes('rainbowobj')?.03:0;
   const hue=preset?preset.hue:mixHue(S.hue,f.hue), rainbow=preset?preset.rainbow:Math.random()<(S.rainbow?0.3:RAINBOW_RATE+boost);
-  const parent={name:S.name,form:S.form,hue:S.hue,rainbow:!!S.rainbow,gen:S.gen,partner:f.n};
+  const parent={name:S.name,form:S.form,key:curKey(),hue:S.hue,rainbow:!!S.rainbow,genes:S.genes,gen:S.gen,partner:f.n,pKey:f.key||f.img,pHue:f.hue,pRainbow:!!f.rainbow,pGenes:f.genes};notePartsFirst();addW(40);
   setTimeout(()=>{
     $('#evoFlash').classList.remove('go');evoBusy=false;
     menu('あたらしい いのち！',`<img class="evoImg" id="brEgg" alt=""><b style="font-size:15px">${rainbow?'🌈 ':''}${colorName({hue,rainbow})}</b> の 玉！<br>${esc(parent.name)} と ${f.n} の みっくちゅから<br>あたらしい <b>もふもふの玉</b> が うまれた！`,
@@ -1337,6 +1353,7 @@ function breed(f,preset){
        S.__g=mixGenes(S.genes,f.genes||randGenes());
        const keep={seen:S.seen,colors:S.colors,acorns:S.acorns,friends:S.friends,gen:S.gen+1,hue,rainbow,ancestors:[...S.ancestors,parent],field:S.field,yarn:S.yarn,inv:S.inv,owned:S.owned,placed:S.placed,net:S.net,released:S.released,partsSeen:S.partsSeen,wearOwned:S.wearOwned,genes:S.__g};
        if(f.id)keep.friends[f.id]=50;
+       if(S.rainbow&&f.rainbow&&rainbow)keep.rr=1;
        S=newPet(S.name,keep);closeMenu();save();render();
        toast(parent.name+' は もりへ たびだった…またね！');setTimeout(()=>{wobble();speak('…ころん',1500)},800);openRename(true);
      }}],'end');
@@ -1364,11 +1381,11 @@ function info(){
   const persLine=isEgg()?'':`<br>せいかく：<b>${PERS[S.pers].n}</b><br><small>${PERS[S.pers].d}</small>`;
   const futures=stg().k==='teen'?'<br>なれるかも：'+TEENS[S.teen].to.map(f=>S.seen.includes('f_'+f)?FINALS[f].n:'？？？').join('・'):stg().k==='child'?'<br>つぎは：わかもの（？？？）':'';
   const anc=S.ancestors.length?'<div class="anc"><b>🌳 かけい</b><br>'+S.ancestors.map(a=>`${a.gen}せだい：${esc(a.name)}（${colorName(a)}の${FINALS[a.form]?.n||'もふもふ'}）${a.partner==='しんでしまった'?'…🪦':a.partner==='いえで'?'…いえで':a.partner==='ひとりだち'?'・ひとりだち':'× '+a.partner}`).join('<br>')+'</div>':'';
-  menu(S.name+' のようす',`すがた：<b>${curName()}</b>${futures}${persLine}<br>いま：<b>${st}</b><br>だい${S.gen}せだい／${days}日め／おせわ ${Math.floor(S.care)}かい<br>🌰 ${S.acorns}　🧶 ${S.yarn}<br><small>くわしくは 🔬けのなか を みてね</small>${anc}`,[...(stg().k==='final'?[{i:'🌳',t:'もりに はなす',s:'えらんだ ばしょで くらしはじめる',f:releaseMenu}]:[]),{i:'👌',t:'とじる'}]);
+  menu(S.name+' のようす',`すがた：<b>${curName()}</b>${futures}${persLine}<br>いま：<b>${st}</b><br>だい${S.gen}せだい／${days}日め／おせわ ${Math.floor(S.care)}かい<br>🌰 ${S.acorns}　🧶 ${S.yarn}<br><small>くわしくは 🔬けのなか を みてね</small>${anc}`,[{i:'🌳',t:'かけいず',s:'ごせんぞ と パーツずかん',f:familyTree},{i:'📔',t:'るすばん えにっき',f:diaryList},...(stg().k==='final'?[{i:'🌲',t:'もりに はなす',s:'えらんだ ばしょで くらしはじめる',f:releaseMenu}]:[]),{i:'👌',t:'とじる'}]);
   save();
 }
 function zukan(){
-  const sec=[['🥚 たまご〜ベビー',STAGES.slice(0,4).map(s=>s.k)],['🧒 こども',Object.values(CHILD).map(c=>c.k)],['🌱 わかもの',Object.values(TEENS).map(t=>t.k)],['⭐ おとな',Object.keys(FINALS).filter(k=>!FINALS[k].field&&!FINALS[k].secret).map(k=>'f_'+k)],['🗺️ ばしょげんてい',Object.keys(FINALS).filter(k=>FINALS[k].field).map(k=>'f_'+k)],['🔮 ひみつ',Object.keys(FINALS).filter(k=>FINALS[k].secret).map(k=>'f_'+k)],['👻 とくべつ',['ghost']]];
+  const sec=[['🥚 たまご〜ベビー',STAGES.slice(0,4).map(s=>s.k)],['🧒 こども',Object.values(CHILD).map(c=>c.k)],['🌱 わかもの',Object.values(TEENS).map(t=>t.k)],['⭐ おとな',Object.keys(FINALS).filter(k=>!FINALS[k].field&&!FINALS[k].secret).map(k=>'f_'+k)].map(x=>x),['🗺️ ばしょげんてい',Object.keys(FINALS).filter(k=>FINALS[k].field&&IMG['f_'+k]).map(k=>'f_'+k)],['🔮 ひみつ',Object.keys(FINALS).filter(k=>FINALS[k].secret&&!FINALS[k].rare&&!FINALS[k].season&&IMG['f_'+k]).map(k=>'f_'+k)],['🌙 レア',Object.keys(FINALS).filter(k=>FINALS[k].rare&&IMG['f_'+k]).map(k=>'f_'+k)],['🎉 きせつ',Object.keys(FINALS).filter(k=>FINALS[k].season&&IMG['f_'+k]).map(k=>'f_'+k)],['👻 とくべつ',['ghost']]];
   const all=sec.flatMap(s=>s[1]);const got=all.filter(k=>S.seen.includes(k)).length;
   $('#zkGrid').innerHTML=sec.map(([h,ks])=>`<p class="zkh">${h}</p>`+ks.map(k=>{const g2=S.seen.includes(k);return `<div class="${g2?'':'no'} ${k===curKey()?'cur':''}"><img src="${IMG[k]}" alt="">${g2?keyName(k):'？？？'}</div>`}).join('')).join('');
   $('#zkCount').textContent=`${got} / ${all.length}`;
@@ -1426,7 +1443,7 @@ function onInbox(list){
     if(N().handled.includes(m.id))continue;
     const fn=ngClean(m.fromName||'だれか');
     if(m.type==='visit'){N().handled.push(m.id);changed=true;addNetLove(m.from,m.auto?5:10);N().foot.unshift({id:m.id,name:fn,stamp:m.stamp||'',at:m.at});N().foot=N().foot.slice(0,6);diary(`${fn} が あそびにきた${m.stamp?'「'+m.stamp+'」':''}`);toast(`🐾 ${fn} が あそびにきたよ`);beep([988,784])}
-    else if(m.type==='letter'){N().handled.push(m.id);changed=true;if(m.date)addDateMemory(m,fn);if(m.dateOk)dateAccepted(m,fn);if(m.dateNo){toast(`💔 ${fn} は いま デートに いけないみたい`);diary(`${fn} に デートを ことわられた…`)}N().foot.unshift({id:m.id,name:fn,stamp:m.stamp||'',at:m.at});N().foot=N().foot.slice(0,6);toast(`💌 ${fn}「${m.stamp}」`)}
+    else if(m.type==='letter'){N().handled.push(m.id);changed=true;if(m.date)addDateMemory(m,fn);if(m.dateOk)dateAccepted(m,fn);if(m.prank)applyPrank(m,fn);if(m.dateNo){toast(`💔 ${fn} は いま デートに いけないみたい`);diary(`${fn} に デートを ことわられた…`)}N().foot.unshift({id:m.id,name:fn,stamp:m.stamp||'',at:m.at});N().foot=N().foot.slice(0,6);toast(`💌 ${fn}「${m.stamp}」`)}
     else if(m.type==='gift'){N().handled.push(m.id);changed=true;receiveGift(m.item,fn);addNetLove(m.from,5)}
     else if(m.type==='friendOk'){N().handled.push(m.id);changed=true;addFriend(m.from,m.fromName,m.fromCode);toast(`🤝 ${fn} と ともだちに なった！`);diary(`${fn} と ともだちに なった`)}
     else if(m.type==='like'){N().handled.push(m.id);changed=true;toast(`👍 ${fn} が いいね してくれた`)}
@@ -1525,7 +1542,7 @@ function dateAccepted(m,fn){
 function playDate(spot,partner){
   if(!dateCheck(partner.key,partner.incoming))return;
   (N().dateAt??={})[partner.key]=Date.now();
-  S.energy=clamp(S.energy-10);S.mood=clamp(S.mood+15);
+  S.energy=clamp(S.energy-10);S.mood=clamp(S.mood+15);addW(15);
   if(partner.uid)addNetLove(partner.uid,8);else if(partner.npc)S.friends[partner.npc]=Math.min(100,(S.friends[partner.npc]||0)+10);
   save();
   const v=dateLayer(),me=myLook();dateScene(v,spot,me,partner.look,false);beep([659,784,988]);
@@ -1595,7 +1612,7 @@ function friends(){
       <div style="display:flex;gap:6px;margin-bottom:8px"><input id="addCode" maxlength="6" placeholder="ともだちの コード" style="margin:0;font-size:15px;text-transform:uppercase"><button id="addBtn" style="flex:none;padding:8px 12px;font-size:12px">しんせい</button></div>`:`<p>つうしん できません<br><small style="font-size:10px">${esc(NET.err||'')}</small></p>`)+
       (fl.length?'<div class="menuScroll" style="max-height:30vh">'+fl.map(([u,f])=>`<button data-u="${u}"><b class="fic">${f.dead?'🪦':'🧸'}</b><div>${esc(f.name)}<small>${f.dead?'てんごくへ いったよ…':heartStr(f.love||0)}</small></div></button>`).join('')+'</div>':'<p style="font-size:12px">コードを おしえあって ともだちに なろう！<br>🌳ひろば でも ともだちを さがせるよ</p>')+
       (NET.mode==='test'?'<p style="font-size:10px;color:#8a5a33">テスト通信モード：おなじ ブラウザの べつタブ（URLの さいごに #p2）と つうしん できます</p>':'');
-    menu('💌 ともだち',html,[{i:'📸',t:'ふたりの おもいで',f:albumMenu},{i:'👌',t:'とじる'}]);
+    menu('💌 ともだち',html,[{i:'📸',t:'ふたりの おもいで',f:albumMenu},{i:'⚔️',t:'ライバル せんせき',f:rivalList},{i:'👌',t:'とじる'}]);
     const cp=$('#cpCode');if(cp)cp.onclick=()=>{try{navigator.clipboard.writeText(NET.code).then(()=>toast('コピーしたよ'),()=>toast(NET.code))}catch(e){toast(NET.code)}};
     const ab=$('#addBtn');if(ab)ab.onclick=()=>sendFriendReq(($('#addCode').value||'').trim().toUpperCase());
     $('#menuText').querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>friendSheet(b.dataset.u));
@@ -1641,11 +1658,12 @@ async function friendSheet(uid){
   if(p&&!p.dead&&f.dead){f.dead=0;save()}
   const adult=stg().k==='final', pAdult=p&&p.adult;
   const lv=f.love||0;
-  const info=p?`<div class="gImg" id="fsImg"></div><b>${esc(ngClean(p.name))}</b>（${colorName(p)}の ${keyName(p.key)}）<br>${FIELDS[p.field]?.icon||''}${FIELDS[p.field]?.n||''}・${p.gen}せだい・最終ログイン ${agoText(p.lastSeen)}<div class="hearts">${heartStr(lv)}</div>`:'<p>じょうほうが よめなかった</p>';
+  const info=p?`<div class="gImg" id="fsImg"></div><b>${esc(ngClean(p.name))}</b>（${colorName(p)}の ${keyName(p.key)}）<br>${FIELDS[p.field]?.icon||''}${FIELDS[p.field]?.n||''}・${p.gen}せだい・最終ログイン ${agoText(p.lastSeen)}<div class="hearts">${heartStr(lv)}</div>${rivalLine(uid)?`<small>${rivalLine(uid)}</small>`:''}`:'<p>じょうほうが よめなかった</p>';
   menu(f.name+' と',info,[
     {i:'🏡',t:'あそびに いく',s:'あいての ロッジを たずねる',f:()=>p&&visit(p)},
     {i:'💕',t:'デートに さそう',s:'いっしょに おでかけして おもいでを つくる',f:()=>p&&datePick({name:f.name,key:'u:'+uid,uid,look:{name:p.name,key:p.key,hue:p.hue,rainbow:p.rainbow,genes:p.genes,wear:p.wear,stage:p.stage}})},
     {i:'🎁',t:'おくりもの',f:()=>giftMenu(uid)},
+    {i:'😈',t:'いたずら',s:'らくがき・けだま・びっくりばこ',f:()=>prankMenu(uid,f.name)},
     {i:'💌',t:'スタンプを おくる',f:()=>stampMenu(uid,'letter')},
     {i:'🎮',t:'いっしょに あそぶ',s:'あいてが ゲームを ひらいている ときに',f:()=>inviteMenu(uid)},
     ...(adult&&pAdult&&lv>=100?[{i:'🧶',t:'みっくちゅに さそう',s:'あいてが うけると 玉が うまれる',f:()=>{NET.send(uid,{type:'breedReq',fromName:ngClean(S.name),hue:S.hue,rainbow:!!S.rainbow,form:S.form,genes:S.genes});toast('🧶 おさそいを おくったよ')}}]:[{i:'🧶',t:'みっくちゅ',s:'おたがい おとなで なかよし💗5つに なったら',dis:true}]),
@@ -1777,7 +1795,7 @@ function runNetGame(id,r){
       const loop=now=>{if(!alive)return;const dt=Math.min(50,now-last)/1000;last=now;timer+=dt;spawnT-=dt;
         if(timer>=1){timer-=1;time--;hud();if(time<=0){alive=false;items.forEach(i=>i.el.remove());NET.roomSet(id,{[`scores.${NET.uid}`]:score,[`done.${NET.uid}`]:1});
           $('#gMsg').innerHTML='けっかを まっているよ…';
-          const wait=()=>{const o=room.scores?.[opp]??0;if(room.done?.[opp]){const win=score>o,draw=score===o;finish(`<h2>${win?'かち！🏆':draw?'ひきわけ！':'まけ…'}</h2><p>じぶん 🌰${score}　${oppName()} 🌰${o}<br>ごほうび：どんぐり <b>+${win?6:3}</b></p>`,win?25:12,win?6:3)}else setTimeout(wait,500)};
+          const wait=()=>{const o=room.scores?.[opp]??0;if(room.done?.[opp]){const win=score>o,draw=score===o;recordRival(opp,win?'w':draw?'d':'l');finish(`<h2>${win?'かち！🏆':draw?'ひきわけ！':'まけ…'}</h2><p>じぶん 🌰${score}　${oppName()} 🌰${o}<br>ごほうび：どんぐり <b>+${win?6:3}</b></p>`,win?25:12,win?6:3)}else setTimeout(wait,500)};
           setTimeout(()=>{wait();setTimeout(()=>{if(!$('#gBack'))finish(`<h2>おしまい！</h2><p>じぶん 🌰${score}<br>（あいての けっかが とどかなかった）</p>`,12,3)},8000)},300);return}}
         if(spawnT<=0){spawnT=.35+rng()*.35;const v=rng();const t=v<.18?'🪨':v<.27?'🍄':'🌰';const el=document.createElement('div');el.className='fall';el.textContent=t;fld.appendChild(el);items.push({el,t,x:6+rng()*88,y:-8,v:28+rng()*18})}
         const pr=p.getBoundingClientRect(),fr0=fld.getBoundingClientRect();
@@ -1808,7 +1826,7 @@ function runNetGame(id,r){
         if(mv.turn&&mv.guess){if(shown===rd)return;shown=rd;const ok=mv.turn===mv.guess;if(iT){if(!ok)me++;else op++}else{if(ok)me++;else op++}
           const k=iT?curKey():null;setImg(img,IMG[stg().face?'o_side':curKey()],S.hue);img.style.transform=`translateX(-50%) ${mv.turn==='R'?'scaleX(-1)':''}`;
           $('#gMsg').innerHTML=`<div style="margin-top:230px;font-size:24px">${iT?(ok?'あてられた…':'よけた！⭕'):(ok?'あたり！⭕':'はずれ…')}</div>`;
-          setTimeout(()=>{if(rd>=R){const win=me>op,dr=me===op;finish(`<h2>${win?'かち！🏆':dr?'ひきわけ！':'まけ…'}</h2><p>じぶん ${me}　${oppName()} ${op}<br>ごほうび：どんぐり <b>+${win?6:3}</b></p>`,win?25:12,win?6:3)}else{rd++;draw()}},1300);return}
+          setTimeout(()=>{if(rd>=R){const win=me>op,dr=me===op;recordRival(opp,win?'w':dr?'d':'l');finish(`<h2>${win?'かち！🏆':dr?'ひきわけ！':'まけ…'}</h2><p>じぶん ${me}　${oppName()} ${op}<br>ごほうび：どんぐり <b>+${win?6:3}</b></p>`,win?25:12,win?6:3)}else{rd++;draw()}},1300);return}
         setImg(img,IMG[stg().face?'e_idle':curKey()],S.hue);img.style.transform='translateX(-50%)';
         const mineDone=iT?mv.turn:mv.guess;
         $('#gMsg').innerHTML=mineDone?`<div style="margin-top:230px">${oppName()} を まっているよ…</div>`:`<div style="margin-top:230px">${iT?'どっちを むかせる？':'どっちを むくかな？'}<div class="lr"><button data-d="L">⬅️</button><button data-d="R">➡️</button></div></div>`;
@@ -2065,6 +2083,218 @@ function tutShow(){
   $('#tutSkip').onclick=()=>$('#tut').classList.remove('on');
 }
 
+/* =====================================================================
+   ext.js — もりが育つ／ひみつのモフ／季節／家系図／いたずら・ライバル／るすばん絵日記
+   ===================================================================== */
+
+/* ---------- 共通 ---------- */
+const W=()=>{const n=N();n.world??={xp:0,lv:1,day:'',dayXp:0};return n.world};
+const hasImg=k=>!!IMG[k];
+
+/* ================= ① もりが育つ ================= */
+const WLV=[0,60,180,400,800,1400,2200];
+const NEW_FIELDS={
+ flower:{n:'はなばたけ',icon:'🌼',lv:2,d:'いちめんの はなばたけ。ハナ・ミツバチ・ちょうちょモフに なれることも',bonus:{angel:8,sakura:10},forms:['hana','mitsu','chou'],pos:[205,452]},
+ snowmt:{n:'ゆきやま',  icon:'🏔️',lv:3,d:'さむい ゆきの やま。イエティ・こおり・ゆきだるまモフに なれることも',bonus:{snow:20,knight:8},forms:['yeti','kori','snowman'],pos:[66,226]},
+ cave:  {n:'どうくつ',  icon:'🕳️',lv:4,d:'ひんやり くらい どうくつ。こうもり・ほたる・モグラモフに なれることも',bonus:{ninja:12,dark:5},forms:['komori','hotaru','mogura'],pos:[346,250]},
+};
+for(const [k,f] of Object.entries(NEW_FIELDS))FIELDS[k]={n:f.n,icon:f.icon,d:f.d,bonus:f.bonus,lv:f.lv};
+Object.assign(FINALS,{
+ hana:{n:'ハナモフ',hint:'はなばたけで なでなでを いっぱい された',field:'flower'},
+ mitsu:{n:'ミツバチモフ',hint:'はなばたけで おやつを たくさん たべた',field:'flower'},
+ chou:{n:'ちょうちょモフ',hint:'はなばたけで いっぱい あそんだ',field:'flower'},
+ yeti:{n:'イエティモフ',hint:'ゆきやまで たくさん たべた',field:'snowmt'},
+ kori:{n:'こおりモフ',hint:'ゆきやまで きれいに そだった',field:'snowmt'},
+ snowman:{n:'ゆきだるまモフ',hint:'ゆきやまで いっぱい あそんだ',field:'snowmt'},
+ komori:{n:'こうもりモフ',hint:'どうくつで よふかしを した',field:'cave'},
+ hotaru:{n:'ほたるモフ',hint:'どうくつで しらべものを した',field:'cave'},
+ mogura:{n:'モグラモフ',hint:'どうくつで どんぐりを さがした',field:'cave'},
+});
+Object.assign(FIELD_FORMS,{flower:['hana','mitsu','chou'],snowmt:['yeti','kori','snowman'],cave:['komori','hotaru','mogura']});
+function newFieldForm(F,d){
+  const s={flower:{hana:d.pet*1.2,mitsu:d.snack*3,chou:d.play*2},snowmt:{yeti:d.feed*1.5,kori:d.bath*2,snowman:d.play*2},cave:{komori:d.night*.2,hotaru:d.info*3+3,mogura:d.acorn*1.2}}[F];
+  if(!s)return null;const c=Object.entries(s).filter(([k])=>hasImg('f_'+k)).sort((a,b)=>b[1]-a[1])[0];return c?c[0]:null;
+}
+function wLevelOf(xp){let l=1;for(let i=1;i<WLV.length;i++)if(xp>=WLV[i])l=i+1;return l}
+function addW(n,why){
+  const w=W(),today=new Date().toDateString();
+  if(why==='care'){if(w.day!==today){w.day=today;w.dayXp=0}if(w.dayXp>=60)return;w.dayXp+=n}
+  w.xp+=n;const lv=wLevelOf(w.xp);
+  if(lv>w.lv){w.lv=lv;save();
+    const nf=Object.entries(NEW_FIELDS).filter(([,f])=>f.lv===lv);
+    setTimeout(()=>{beep([523,659,784,1047]);menu('🌳 もりが そだった！',`もりレベル <b>${lv}</b> に なったよ！`+(nf.length?`<br><br>ちずに <b>${nf.map(([,f])=>f.icon+' '+f.n).join('・')}</b> が あらわれた！<br><small>ひっこすと そこだけの すがたに なれるかも</small>`:'<br><small>もりの なかまが ふえて、どんぐりが みつかりやすく なったよ</small>'),[{i:'🗺️',t:'ちずを みる',f:()=>{closeMenu();setZoom(0)}},{i:'👌',t:'とじる'}])},600);
+  }
+}
+function wNext(){const w=W();const nx=WLV[w.lv];return nx==null?null:nx-w.xp}
+function worldMapSvg(){
+  const w=W();let h='';
+  for(const [k,f] of Object.entries(NEW_FIELDS)){
+    const [x,y]=f.pos,open=w.lv>=f.lv,here=S.field===k;
+    h+=`<g class="area nf ${open?'':'locked'}" data-f="${k}" transform="translate(${x} ${y})"><circle r="27" fill="${open?'#fff8ecee':'#7a6a5acc'}" stroke="${here?'#7b5bb5':'#c99a63'}" stroke-width="${here?4:3}"/><text y="9" text-anchor="middle" font-size="26">${open?f.icon:'🔒'}</text><rect x="-46" y="31" width="92" height="20" rx="10" fill="#fff8ecdd"/><text y="46" text-anchor="middle" font-size="12" font-weight="800" fill="#4a2e1c">${open?f.n:'もりLv'+f.lv}</text></g>`;
+  }
+  const nx=wNext();
+  h+=`<g transform="translate(200 524)"><rect x="-120" y="-15" width="240" height="30" rx="15" fill="#fff8ecee" stroke="#c99a63" stroke-width="2"/><text y="5" text-anchor="middle" font-size="13" font-weight="800" fill="#4a2e1c">🌳 もりレベル ${w.lv}${nx!=null?`（つぎまで ${nx}）`:'（MAX）'}</text></g>`;
+  return h;
+}
+
+/* ================= ② ひみつのモフ（レア）・③ 季節の すがた ================= */
+Object.assign(FINALS,{
+ tsukiyo:{n:'つきよモフ',hint:'まんげつの よるに おとなに なった',secret:1,rare:1},
+ niji:{n:'にじモフ',hint:'にじいろ どうしの みっくちゅで うまれた',secret:1,rare:1},
+ yume:{n:'ゆめみモフ',hint:'メリーゴーランドを おいた へやで そだった',secret:1,rare:1},
+ pumpkin:{n:'かぼちゃモフ',hint:'ハロウィンの きせつ（10がつ）に おとなに なった',secret:1,season:'halloween'},
+ xtree:{n:'ツリーモフ',hint:'クリスマスの きせつ（12/1〜12/25）に おとなに なった',secret:1,season:'xmas'},
+ hanabi:{n:'はなびモフ',hint:'なつまつりの きせつ（8がつ）に おとなに なった',secret:1,season:'summer'},
+});
+function moonAge(d=new Date()){const syn=29.530588853,ref=Date.UTC(2000,0,6,18,14);return(((d-ref)/DAY)%syn+syn)%syn}
+const isFullMoon=(d=new Date())=>{const a=moonAge(d);return a>13.8&&a<15.8};
+function rareFinal(d){
+  const h=new Date().getHours(),night=h>=19||h<5,sz=evSeason();
+  const c=[['niji',!!S.rr,20],['tsukiyo',isFullMoon()&&night,18],['yume',(S.placed||[]).some(p=>(p.id||p)==='merry')&&d.play>=10,12],
+    ['xtree',sz==='xmas',9],['pumpkin',sz==='halloween',9],['hanabi',sz==='summer'&&new Date().getMonth()===7,9]].filter(x=>x[1]&&hasImg('f_'+x[0]));
+  if(!c.length)return null;c.sort((a,b)=>b[2]-a[2]);const top=c[0];
+  return (top[0]==='niji'||top[0]==='tsukiyo'||Math.random()<.65)?top[0]:null;
+}
+
+/* ================= ③ 季節イベント ================= */
+function evSeason(d=new Date()){const m=d.getMonth()+1,day=d.getDate();
+  if(m===12&&day<=25)return 'xmas';
+  if(m===1&&day<=7)return 'newyear';
+  if(m===10)return 'halloween';
+  if(m===3||m===4)return 'spring';
+  if(m>=7&&m<=8)return 'summer';
+  if(m===12||m<=2)return 'winter';
+  if(m===11||m===9)return 'autumn';
+  return null}
+const SEASON_INFO={xmas:{n:'🎄 クリスマス',fx:['❄️','✨','🎄','⭐'],col:'#d33'},newyear:{n:'🎍 おしょうがつ',fx:['🎍','✨','🌅'],col:'#c33'},halloween:{n:'🎃 ハロウィン',fx:['🦇','🍂','🎃','🍬'],col:'#e80'},spring:{n:'🌸 はる',fx:['🌸','🌸','🌸','🦋'],col:'#e8a'},summer:{n:'🎆 なつまつり',fx:['✨','🎐','💧'],col:'#38c'},winter:{n:'⛄ ふゆ',fx:['❄️','❄️','❄️'],col:'#69c'},autumn:{n:'🍁 あき',fx:['🍁','🍂','🍁'],col:'#c62'}};
+WEAR.push(
+ {id:'w_santa',s:'head',n:'サンタぼうし',p:10,css:'top:-22%;width:66%',season:'xmas'},
+ {id:'w_antler',s:'head',n:'トナカイの つの',p:10,css:'top:-30%;width:78%',season:'xmas'},
+ {id:'w_wreath',s:'neck',n:'リースの くびかざり',p:12,css:'top:56%;width:62%',season:'xmas'},
+ {id:'w_jack',s:'head',n:'かぼちゃぼうし',p:10,css:'top:-20%;width:66%',season:'halloween'},
+ {id:'w_witch',s:'head',n:'まじょの ぼうし',p:12,css:'top:-34%;width:72%',season:'halloween'},
+ {id:'w_batbow',s:'neck',n:'こうもりリボン',p:8,css:'top:58%;width:40%',season:'halloween'},
+ {id:'w_sakurapin',s:'head',n:'さくらの かみかざり',p:8,css:'top:4%;width:32%;margin-left:24%',keep:1,season:'spring'},
+ {id:'w_shishi',s:'head',n:'ししまいぼうし',p:15,css:'top:-26%;width:76%',season:'newyear'},
+ {id:'w_earmuff',s:'head',n:'もこもこ イヤーマフ',p:10,css:'top:-4%;width:96%',keep:0,season:'winter'},
+);
+const seasonWearOk=w=>!w.season||w.season===evSeason()||(w.season==='winter'&&evSeason()==='xmas')||(S.wearOwned||[]).includes(w.id);
+let fxT=null;
+function seasonFx(){
+  const sz=evSeason(),I=SEASON_INFO[sz];let box=$('#seasonFx');
+  if(!box){box=document.createElement('div');box.id='seasonFx';box.style.cssText='position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:4';$('#world').appendChild(box)}
+  clearInterval(fxT);box.innerHTML='';if(!I)return;
+  fxT=setInterval(()=>{if(document.hidden||box.childElementCount>14)return;const e=document.createElement('div');e.textContent=pick(I.fx);
+    const dur=rnd(6,10);e.style.cssText=`position:absolute;top:-30px;left:${rnd(0,95)}%;font-size:${rnd(12,22)}px;opacity:.85;transition:transform ${dur}s linear,opacity ${dur}s;`;
+    box.appendChild(e);requestAnimationFrame(()=>{e.style.transform=`translate(${rnd(-60,60)}px,${$('#world').clientHeight+60}px) rotate(${rnd(-180,180)}deg)`;e.style.opacity=.3});setTimeout(()=>e.remove(),dur*1000)},900);
+}
+const SEASON_ROOM={xmas:'bg_xmas',halloween:'bg_halloween'};
+
+/* ================= ④ 家系図・ご先祖パーツ図鑑 ================= */
+function myRecordLook(){return{key:curKey(),hue:S.hue,rainbow:!!S.rainbow,genes:S.genes,stage:6}}
+function notePartsFirst(){
+  const pf=N().partsFirst??={};
+  for(const k of ['horn','ear','tail'])if(S.genes?.[k]>=0){const id=PARTS[k][S.genes[k]][0];if(!pf[id])pf[id]={gen:S.gen,name:S.name}}
+}
+function familyTree(){
+  const A=S.ancestors||[];
+  const tag=a=>a.partner==='しんでしまった'?'🪦':a.partner==='いえで'?'🧳 いえで':a.partner==='ひとりだち'?'🌄 ひとりだち':a.partner==='もりへ'?'🌲 もりへ':'🧶 みっくちゅ';
+  const rows=A.map((a,i)=>`<div class="ftRow"><div class="ftGen">${a.gen}せだい</div><div class="ftPair"><div class="ftM"><div class="ftImg" data-a="${i}"></div><small>${esc(a.name)}</small></div>${a.pKey||a.pHue!=null&&a.partner&&!['しんでしまった','いえで','ひとりだち','もりへ'].includes(a.partner)?`<b class="ftX">×</b><div class="ftM"><div class="ftImg" data-p="${i}"></div><small>${esc(a.partner)}</small></div>`:`<span class="ftTag">${tag(a)}</span>`}</div></div><div class="ftLine">│</div>`).join('');
+  menu('🌳 かけいず',`<div class="ftWrap">${rows}<div class="ftRow now"><div class="ftGen">${S.gen}せだい</div><div class="ftPair"><div class="ftM"><div class="ftImg" id="ftNow"></div><small>${esc(S.name)}（いま）</small></div></div></div></div>${A.length?'':'<small>みっくちゅを すると かけいずが のびていくよ</small>'}`,
+    [{i:'🧬',t:'ごせんぞの パーツずかん',f:partsZukan},{i:'👌',t:'とじる'}]);
+  const look=a=>({key:a.key||(a.form?'f_'+a.form:'kids'),hue:a.hue||0,rainbow:a.rainbow,genes:a.genes,stage:6});
+  document.querySelectorAll('#menuText [data-a]').forEach(e=>drawMofu(e,look(A[+e.dataset.a])));
+  document.querySelectorAll('#menuText [data-p]').forEach(e=>{const a=A[+e.dataset.p];drawMofu(e,{key:a.pKey||'f_angel',hue:a.pHue||0,rainbow:a.pRainbow,genes:a.pGenes,stage:6})});
+  drawMofu($('#ftNow'),{...myRecordLook(),stage:S.stage});
+}
+function partsZukan(){
+  notePartsFirst();const pf=N().partsFirst||{};const seen=S.partsSeen||[];
+  const all=[...PARTS.horn.map(p=>['horn',p]),...PARTS.ear.map(p=>['ear',p]),...PARTS.tail.map(p=>['tail',p])];
+  const got=all.filter(([,p])=>seen.includes(p[0])||pf[p[0]]).length;
+  menu('🧬 ごせんぞの パーツずかん',`<b>${got} / ${all.length}</b><div class="pzGrid">${all.map(([k,p])=>{const g=seen.includes(p[0])||pf[p[0]];const f=pf[p[0]];return `<div class="${g?'':'no'}"><img src="${IMG[p[0]]||''}" alt=""><b>${g?p[1]:'？？？'}</b><small>${f?`${f.gen}せだい ${esc(f.name)}`:g?'もっている':''}</small></div>`}).join('')}</div><small>みっくちゅで パーツは うけつがれるよ。ときどき とつぜん へんいも…！</small>`,
+    [{i:'🌳',t:'かけいずに もどる',f:familyTree},{i:'👌',t:'とじる'}]);
+}
+
+/* ================= ⑤ いたずら・ライバル ================= */
+const PRANKS={doodle:{i:'✏️',n:'らくがき',d:'かべに こっそり らくがき'},fluff:{i:'🧶',n:'けだまを おいていく',d:'へやに けだまを 3こ'},box:{i:'🎁',n:'びっくりばこ',d:'なにが でるかは おたのしみ'}};
+const PRANK_CD=6*60*MIN;
+function prankMenu(uid,name){
+  const t=(N().prankAt??={})[uid]||0,left=PRANK_CD-(Date.now()-t);
+  if(left>0){toast(`いたずらは あと ${Math.ceil(left/60/MIN)}じかん まってね`);return}
+  menu('😈 いたずら',`<b>${esc(name)}</b> の ロッジに こっそり…<br><small>やりすぎ ちゅうい！ なかよしが すこし さがるかも</small>`,[
+    ...Object.entries(PRANKS).map(([k,p])=>({i:p.i,t:p.n,s:p.d,f:()=>{if(!netOk())return;N().prankAt[uid]=Date.now();save();
+      NET.send(uid,{type:'letter',fromName:ngClean(S.name),stamp:`😈 ${p.n}`.slice(0,20),prank:k}).then(()=>{toast(`😈 ${name} に ${p.n}した！`);diary(`${name} に いたずら（${p.n}）した`);addW(3)},()=>toast('おくれなかった…'))}})),
+    {i:'↩️',t:'やめる'}]);
+}
+function applyPrank(m,fn){
+  const k=m.prank;
+  if(k==='doodle'){(S.doodles??=[]).push({id:m.id||Date.now().toString(36),by:fn,t:pick(['⭐','💗','😜','🐾','🌀','👻']),x:Math.round(rnd(10,72)),y:Math.round(rnd(28,44)),r:Math.round(rnd(-18,18))});S.doodles=S.doodles.slice(-4)}
+  else if(k==='fluff'){for(let i=0;i<3;i++)if(S.fluffs.length<8)S.fluffs.push({x:rnd(10,85),y:rnd(0,14)})}
+  else if(k==='box'){S.pbox={by:fn}}
+  diary(`😈 ${fn} に いたずら された！（${PRANKS[k]?.n||''}）`);toast(`😈 ${fn} に ${PRANKS[k]?.n||'いたずら'} された！`);renderPranks();
+}
+function renderPranks(){
+  let L=$('#prankLayer');
+  if(!L){L=document.createElement('div');L.id='prankLayer';L.style.cssText='position:absolute;inset:0;pointer-events:none;z-index:3';$('#world').appendChild(L)}
+  L.innerHTML=(S.doodles||[]).map((d,i)=>`<button data-dd="${i}" style="position:absolute;left:${d.x}%;top:${d.y}%;transform:rotate(${d.r}deg);pointer-events:auto;background:none;border:none;padding:0;font:800 15px 'Hiragino Maru Gothic ProN',sans-serif;color:#d0427a;opacity:.8;text-shadow:0 0 1px #fff"><span style="font-size:30px;display:block">${d.t}</span>${esc(d.by)}<br>さんじょう！</button>`).join('')+
+    (S.pbox?`<button id="pboxBtn" style="position:absolute;left:70%;bottom:31%;font-size:40px;background:none;border:none;pointer-events:auto;animation:breathe 1.2s infinite">🎁</button>`:'');
+  L.querySelectorAll('[data-dd]').forEach(b=>b.onclick=e=>{e.stopPropagation();S.doodles.splice(+b.dataset.dd,1);S.yarn++;save();toast('🧽 らくがきを けしたよ（🧶+1）');renderPranks()});
+  const pb=$('#pboxBtn');if(pb)pb.onclick=e=>{e.stopPropagation();const by=S.pbox.by;S.pbox=null;
+    if(Math.random()<.6){const a=Math.floor(rnd(2,6));S.acorns+=a;for(let i=0;i<6;i++)setTimeout(()=>fx(pick(['🎉','✨','🌰'])),i*120);setFace('laugh',2000,`${by}から プレゼント！ 🌰+${a}`)}
+    else{fx('😝');S.mood=clamp(S.mood-3);setFace('surprised',2000,`わっ！ ${by}の びっくりばこ！`)}
+    save();renderPranks()};
+}
+function recordRival(uid,r){const R=(N().rivals??={})[uid]??={w:0,l:0,d:0};R[r]++;save()}
+function rivalLine(uid){const R=N().rivals?.[uid];if(!R)return '';const n=R.w+R.l+R.d;return n?`⚔️ せんせき ${R.w}しょう ${R.l}はい ${R.d}わけ${n>=3?'（ライバル！）':''}`:''}
+function rivalList(){
+  const R=Object.entries(N().rivals||{}).filter(([u])=>N().friends[u]).sort((a,b)=>(b[1].w+b[1].l+b[1].d)-(a[1].w+a[1].l+a[1].d));
+  menu('⚔️ ライバル',R.length?R.map(([u,r])=>`<div class="kv">${esc(N().friends[u].name)}<span><b>${r.w}しょう ${r.l}はい ${r.d}わけ</b></span></div>`).join(''):'まだ たいせんした ことが ないよ。<br><small>ともだちを「いっしょに あそぶ」に さそってみよう</small>',[{i:'↩️',t:'もどる',f:()=>friends()},{i:'👌',t:'とじる'}]);
+}
+
+/* ================= ⑥ るすばん絵日記 ================= */
+const DREAMS=[['🌰','どんぐりの やまで およぐ ゆめ'],['☁️','くもの うえを とぶ ゆめ'],['🍰','おおきな ケーキを たべる ゆめ'],['🐟','おさかなと かくれんぼする ゆめ'],['🌈','にじを すべりだいに する ゆめ'],['🎠','メリーゴーランドに のる ゆめ'],['⭐','ながれぼしを つかまえる ゆめ'],['🧸','ぬいぐるみと おしゃべりする ゆめ']];
+const WEATHER=['☀️ はれ','⛅ くもり','☀️ はれ','🌧️ あめ','☀️ はれ'];
+function awaySnap(){return{t:Date.now(),last:S.last,hunger:S.hunger,mood:S.mood,clean:S.clean,energy:S.energy,fluffs:S.fluffs.length,stage:S.stage,key:curKey(),sick:!!S.sick,acorns:S.acorns,slept:S.stats?.sleep||0}}
+function awayDiary(pre){
+  if(!pre||S.dead||isEgg()||S.daycare)return;
+  const mins=Math.floor((Date.now()-(pre.last||pre.t))/MIN);if(mins<120)return;
+  const ev=[],stick=[];
+  const sleptH=Math.round(Math.max(0,(S.energy-pre.energy))/40+mins/60*(isNight(new Date(Date.now()-mins*MIN/2))?.6:.15));
+  if(sleptH>=1||S.sleeping){const d=pick(DREAMS);ev.push(`ぐっすり ねたよ。${d[1]}を みたんだ！`);stick.push(d[0],'💤')}
+  const nf=S.fluffs.length-pre.fluffs;if(nf>0){ev.push(`けだまが ${nf}こ でちゃった…`);stick.push('🧶')}
+  if(S.stage>pre.stage){ev.push(`なんと ${curName()} に しんかしたよ！`);stick.push('✨')}
+  if(S.sick&&!pre.sick){ev.push('なんだか からだが かゆい… けダニかも');stick.push('🦠')}
+  if(Math.random()<Math.min(.85,mins/600)){const a=1+Math.floor(Math.random()*Math.min(6,1+Math.floor(mins/180)));S.acorns+=a;ev.push(`もりで どんぐりを ${a}こ ひろったよ！`);stick.push('🌰')}
+  const met=Object.keys(S.friends||{}).filter(k=>(S.friends[k]||0)>0);
+  if(met.length&&Math.random()<Math.min(.7,mins/480)){const id=pick(met),f=fr(id);if(f){S.friends[id]=Math.min(100,S.friends[id]+2);ev.push(`${f.n}が まどから のぞいてたよ`);stick.push('👀')}}
+  if(S.hunger<30)ev.push('おなかが ぺこぺこ… はやく ごはん ちょうだい！');
+  else if(S.mood<30)ev.push('ちょっと さみしかったな…');
+  else ev.push(pick(['あえて うれしい！ おかえり！','きょうも いっしょに あそぼうね','まってたよ〜！']));
+  const d=new Date(),wd='日月火水木金土'[d.getDay()];
+  const page={at:Date.now(),date:`${d.getMonth()+1}がつ${d.getDate()}にち（${wd}）`,w:pick(WEATHER),key:curKey(),hue:S.hue,rainbow:!!S.rainbow,field:S.field,lines:ev.slice(0,5),stick:[...new Set(stick)].slice(0,4),away:mins};
+  (N().ediary??=[]).unshift(page);N().ediary=N().ediary.slice(0,30);addW(2);save();
+  setTimeout(()=>showDiaryPage(page,true),900);
+}
+function showDiaryPage(p,fresh){
+  let v=$('#ediaryView');if(!v){v=document.createElement('div');v.id='ediaryView';v.style.cssText='position:fixed;inset:0;z-index:70;background:#0007;display:flex;align-items:center;justify-content:center;padding:16px';$('#app').appendChild(v)}
+  const R=ROOMS[p.field]||ROOMS.forest,h=Math.floor(p.away/60);
+  v.innerHTML=`<div style="width:100%;max-width:340px;max-height:100%;overflow:auto;background:#fffdf6;border-radius:14px;box-shadow:0 8px 24px #0006;padding:14px 14px 12px;font-family:'Hiragino Maru Gothic ProN',sans-serif;color:#4a2e1c;border:3px solid #e2c9a6">
+   <div style="display:flex;justify-content:space-between;font-weight:800;font-size:15px;border-bottom:2px dashed #e2c9a6;padding-bottom:6px"><span>📔 ${p.date}</span><span>${p.w}</span></div>
+   <div style="position:relative;margin:10px 0;aspect-ratio:4/3;border-radius:10px;overflow:hidden;border:3px solid #c99a63;background:#eee url(${IMG[R.k]||''}) center 70%/cover">
+     <div id="edMofu" style="position:absolute;width:44%;left:28%;bottom:4%"></div>
+     ${p.stick.map((s,i)=>`<span style="position:absolute;font-size:30px;${['left:6%;top:8%','right:6%;top:10%','left:8%;bottom:12%','right:8%;bottom:14%'][i]};transform:rotate(${[-12,10,8,-8][i]}deg)">${s}</span>`).join('')}
+   </div>
+   <div style="font-size:15px;line-height:2;background:repeating-linear-gradient(#fffdf6 0 29px,#e9dcc6 29px 30px);padding:0 4px">${p.lines.map(l=>esc(l)).join('<br>')}</div>
+   <div style="text-align:right;font-size:11px;margin-top:4px">${fresh?`（${h>=1?h+'じかん':p.away+'ふん'} おるすばん したよ）`:''}</div>
+   <div style="display:flex;gap:8px;margin-top:8px"><button id="edList" style="flex:1;padding:10px;border-radius:12px;background:#fff8ec;font-weight:800;box-shadow:0 3px 0 #b8875a">📚 これまでの えにっき</button><button id="edClose" style="flex:1;padding:10px;border-radius:12px;background:#fff8ec;font-weight:800;box-shadow:0 3px 0 #b8875a">👌 とじる</button></div></div>`;
+  v.style.display='flex';drawMofu($('#edMofu'),{key:p.key,hue:p.hue,rainbow:p.rainbow,stage:6});
+  $('#edClose').onclick=()=>{v.style.display='none'};$('#edList').onclick=()=>{v.style.display='none';diaryList()};
+}
+function diaryList(){
+  const L=N().ediary||[];
+  menu('📚 るすばん えにっき',L.length?'<small>タップで ひらくよ</small>':'まだ えにっきが ないよ。<br><small>2じかん いじょう るすに すると かいてくれるよ</small>',[...L.slice(0,12).map((p,i)=>({i:'📔',t:p.date,s:p.lines[0],f:()=>showDiaryPage(p,false)})),{i:'👌',t:'とじる'}]);
+}
+
 /* ================= うろうろ ================= */
 function wander(){
   if(S.dead||S.daycare||evoBusy||inGame||S.sleeping||override)return;
@@ -2099,18 +2329,20 @@ function tick(){
 }
 function startGame(){
   $('#title').style.display='none';
+  const pre=awaySnap();
   simulate(Date.now());
   if(targetStage()>S.stage+1)checkEvolve(false);
   if(!S.visitor&&S._away&&canVisit()&&Date.now()-S.lastVisit>VISIT_GAP&&Math.random()<0.5)setTimeout(spawnVisitor,2500);
   const awayMin=Math.floor((Date.now()-(S._lastSeenAt||Date.now()))/MIN);
   setZoom(2);render(); if(S._away){toast(S._away);delete S._away}
   netStart().then(()=>autoOuting(awayMin));
+  seasonFx();renderPranks();awayDiary(pre);
   if(S.dead)setTimeout(deathScreen,800);
   else if(S.daycare){checkDaycare();if(S.daycare)showDaycare()}
   setTimeout(()=>startTutorial(false),1200);
   setTimeout(tick,1500);setInterval(tick,5000);setInterval(wander,7000);
   setInterval(()=>{if(S.rainbow&&!inGame)render()},350);
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick();else save()});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){const pre=awaySnap();tick();awayDiary(pre)}else{S._hiddenAt=Date.now();save()}});
 }
 function titleScreen(){
   S=load();
@@ -2151,7 +2383,7 @@ $('#dbgWeak').onclick=()=>{if(isEgg())return;S.weakMin=S.weakMin<120?130:S.weakM
 $('#dbgAcorn').onclick=()=>{S.acorns+=30;S.yarn+=10;save();render();toast('🌰 +30 🧶 +10')};
 $('#dbgReset').onclick=()=>{if($('#dbgReset').dataset.ok){try{localStorage.removeItem(KEY)}catch(e){}location.reload()}else{$('#dbgReset').dataset.ok=1;$('#dbgReset').textContent='🗑 もういちど おすと けす'}};
 fitTall($('#mofu'),$('#mofuBody'));
-window.__mofu={get S(){return S},pickup,doRelease,startTutorial,cloudBackup,NET,friends,mailbox,plaza,visit,eventMenu,set S(v){S=v},checkEvolve,zukan,setFace,spawnVisitor,openGuest,setZoom,tick,render,drawMofu};
+window.__mofu={get S(){return S},pickup,doRelease,startTutorial,cloudBackup,NET,friends,mailbox,plaza,visit,eventMenu,set S(v){S=v},checkEvolve,zukan,setFace,spawnVisitor,openGuest,setZoom,tick,render,drawMofu,familyTree,partsZukan,addW,awayDiary,awaySnap,applyPrank,diaryList,info,feed,season:evSeason,rivalList,recordRival};
 titleScreen();
 }
 
