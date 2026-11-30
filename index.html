@@ -1662,11 +1662,17 @@ async function plaza(){
   if(!netOk())return;
   const v=$('#plazaView');v.innerHTML='<div class="vtitle">🌳 もりの ひろば</div><div class="ptxt">よみこみちゅう…</div><div class="vbar"><button id="pzBack"><b>🏡</b>かえる</button></div>';v.classList.add('on');
   $('#pzBack').onclick=()=>v.classList.remove('on');
+  publishSoon(true);
   let list=[];try{list=dedupe((await NET.plaza()).filter(p=>p.key&&Date.now()-(p.lastSeen||0)<14*DAY))}catch(e){}
-  if(!list.length){v.querySelector('.ptxt').textContent='いまは だれも いないみたい…';return}
-  v.querySelector('.ptxt').textContent='タップすると プロフィールが みられるよ';
-  list.slice(0,12).forEach((p,i)=>{const d=document.createElement('div');d.className='pz';d.style.left=rnd(5,75)+'%';d.style.top=rnd(18,68)+'%';d.style.animationDelay=(-Math.random()*8)+'s';
-    d.innerHTML=`<div class="pzm"></div><span>${esc(ngClean(p.name))}</span>`;drawMofu(d.querySelector('.pzm'),p);d.onclick=()=>plazaCard(p);v.appendChild(d)});
+  v.querySelector('.ptxt').textContent=list.length?'タップすると プロフィールが みられるよ':'いまは ほかに だれも いないみたい…';
+  const me={...profile(),uid:NET.uid,me:true};
+  [me,...list.slice(0,12)].forEach((p,i)=>{const d=document.createElement('div');d.className='pz';d.style.left=(p.me?42:rnd(5,75))+'%';d.style.top=(p.me?60:rnd(18,68))+'%';d.style.animationDelay=(-Math.random()*8)+'s';
+    d.innerHTML=`<div class="pzm"></div><span>${esc(ngClean(p.name))}${p.me?'（あなた）':''}</span>`;drawMofu(d.querySelector('.pzm'),p);d.onclick=()=>p.me?myPlazaCard():plazaCard(p);v.appendChild(d)});
+}
+function myPlazaCard(){
+  const p={...profile(),uid:NET.uid};
+  menu(ngClean(p.name)+'（あなた）',`<div class="gImg" id="pcImg"></div><b>${colorName(p)}の ${keyName(p.key)}</b><br><small>ひろばの みんなには この すがたで みえているよ</small>`,[{i:'👌',t:'とじる'}]);
+  drawMofu($('#pcImg'),p);
 }
 function plazaCard(p){
   const isF=!!N().friends[p.uid];
