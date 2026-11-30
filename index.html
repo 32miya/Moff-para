@@ -822,6 +822,7 @@ function death(){
   const old={name:S.name,form:S.form,key:curKey(),hue:S.hue,rainbow:!!S.rainbow,gen:S.gen,partner:'しんでしまった'};
   S.dead={old,sick:!!S.sick,days:Math.floor((Date.now()-S.born)/DAY)};save();
   try{notifyDeath()}catch(e){console.warn(e)}
+  try{publishSoon(true)}catch(e){}
   setZoom(2);evoBusy=true;$('#mofuWrap').classList.remove('hint');
   render();
   beep([523,440,349,262]);
@@ -1385,9 +1386,9 @@ function netMig(s){s.net??={};const n=s.net;n.pid??=('p'+Date.now().toString(36)
 
 /* ---------- 公開プロフィール ---------- */
 let pubT=0,pubTimer=null;
-function profile(){return{pid:N().pid,name:ngClean(S.name),code:NET.code,stage:S.stage,key:curKey(),hue:S.hue,rainbow:!!S.rainbow,field:S.field,gen:S.gen,maxGen:S.gen,placed:S.placed.slice(0,12),adult:stg().k==='final',form:S.form||'',zukan:S.seen.length,genes:S.genes||null,wear:S.wear||{},bestCatch:N().bestCatch||0,sleeping:!!S.sleeping}}
+function profile(){return{dead:!!S.dead,pid:N().pid,name:ngClean(S.name),code:NET.code,stage:S.stage,key:curKey(),hue:S.hue,rainbow:!!S.rainbow,field:S.field,gen:S.gen,maxGen:S.gen,placed:S.placed.slice(0,12),adult:stg().k==='final',form:S.form||'',zukan:S.seen.length,genes:S.genes||null,wear:S.wear||{},bestCatch:N().bestCatch||0,sleeping:!!S.sleeping}}
 let pubSig='';
-function publishSoon(force){if(!NET.ready||!S)return;const now=Date.now();const sig=[curKey(),S.hue,S.rainbow,S.field,S.placed.join(),S.name,S.gen,S.sleeping,JSON.stringify(S.genes),JSON.stringify(S.wear)].join('|');if(sig!==pubSig){pubSig=sig;force=true}clearTimeout(pubTimer);if(force||now-pubT>60000){pubT=now;NET.publish(profile()).catch(e=>console.warn(e))}else pubTimer=setTimeout(()=>publishSoon(true),60000-(now-pubT))}
+function publishSoon(force){if(!NET.ready||!S)return;const now=Date.now();const sig=[!!S.dead,curKey(),S.hue,S.rainbow,S.field,S.placed.join(),S.name,S.gen,S.sleeping,JSON.stringify(S.genes),JSON.stringify(S.wear)].join('|');if(sig!==pubSig){pubSig=sig;force=true}clearTimeout(pubTimer);if(force||now-pubT>60000){pubT=now;NET.publish(profile()).catch(e=>console.warn(e))}else pubTimer=setTimeout(()=>publishSoon(true),60000-(now-pubT))}
 let evBuf=0,evTimer=null;
 function gainAcorn(n){S.acorns+=n;S.stats.acorn=(S.stats.acorn||0)+n;N().evMine[weekId()]=(N().evMine[weekId()]||0)+n;evBuf+=n;if(NET.ready&&!evTimer)evTimer=setTimeout(()=>{const b=Math.min(60,evBuf);evBuf=0;evTimer=null;NET.eventAdd(weekId(),b).catch(()=>{})},20000)}
 function diary(t){N().diary.unshift({t,at:Date.now()});N().diary=N().diary.slice(0,40)}
@@ -1690,10 +1691,10 @@ async function plaza(){
   const v=$('#plazaView');v.innerHTML='<div class="vtitle">🌳 もりの ひろば</div><div class="ptxt">よみこみちゅう…</div><div class="vbar"><button id="pzBack"><b>🏡</b>かえる</button></div>';v.classList.add('on');
   $('#pzBack').onclick=()=>v.classList.remove('on');
   publishSoon(true);
-  let list=[];try{list=dedupe((await NET.plaza()).filter(p=>p.key&&Date.now()-(p.lastSeen||0)<14*DAY))}catch(e){}
+  let list=[];try{list=dedupe((await NET.plaza()).filter(p=>p.key&&!p.dead&&Date.now()-(p.lastSeen||0)<DAY))}catch(e){}
   v.querySelector('.ptxt').textContent=list.length?'タップすると プロフィールが みられるよ':'いまは ほかに だれも いないみたい…';
   const me={...profile(),uid:NET.uid,me:true};
-  [me,...list.slice(0,12)].forEach((p,i)=>{const d=document.createElement('div');d.className='pz';d.style.left=(p.me?42:rnd(5,75))+'%';d.style.top=(p.me?60:rnd(18,68))+'%';d.style.animationDelay=(-Math.random()*8)+'s';
+  [...(S.dead?[]:[me]),...list.slice(0,12)].forEach((p,i)=>{const d=document.createElement('div');d.className='pz';d.style.left=(p.me?42:rnd(5,75))+'%';d.style.top=(p.me?60:rnd(18,68))+'%';d.style.animationDelay=(-Math.random()*8)+'s';
     d.innerHTML=`<div class="pzm"></div><span>${esc(ngClean(p.name))}${p.me?'（あなた）':''}</span>`;drawMofu(d.querySelector('.pzm'),p);d.onclick=()=>p.me?myPlazaCard():plazaCard(p);v.appendChild(d)});
 }
 function myPlazaCard(){
@@ -1725,7 +1726,7 @@ let rkTab='maxGen';
 async function ranking(){
   if(!netOk())return;
   const T={maxGen:['🌳','せだい'],zukan:['📗','ずかん'],bestCatch:['🌰','キャッチ'],likes:['👍','いいね']};
-  let list=[];try{const seen=new Set();list=(await NET.top(rkTab)).filter(p=>{const mine=p.uid===NET.uid||p.pid===N().pid;const k=mine?'me':pKey(p);if(seen.has(k))return false;seen.add(k);return true}).slice(0,10)}catch(e){}
+  let list=[];try{const seen=new Set();list=(await NET.top(rkTab)).filter(p=>{if(p.dead)return false;const mine=p.uid===NET.uid||p.pid===N().pid;const k=mine?'me':pKey(p);if(seen.has(k))return false;seen.add(k);return true}).slice(0,10)}catch(e){}
   const tabs=`<div class="shopTab" style="flex-wrap:wrap">${Object.entries(T).map(([k,v])=>`<button data-t="${k}" class="${rkTab===k?'on':''}">${v[0]}${v[1]}</button>`).join('')}</div>`;
   menu('📊 ランキング',tabs+(list.length?list.map((p,i)=>`<div class="fl"><b style="width:22px">${i+1}</b><img data-k="${esc(p.key||'')}" data-h="${p.hue||0}" alt=""><div>${esc(ngClean(p.name))}${(p.uid===NET.uid||p.pid===N().pid)?'（あなた）':''}<small>${T[rkTab][0]} ${p[rkTab]||0}</small></div></div>`).join(''):'<p>まだ データが ないよ</p>'),[{i:'👌',t:'とじる'}]);
   $('#menuText').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{rkTab=b.dataset.t;ranking()});
