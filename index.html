@@ -172,7 +172,9 @@ body.calling #call{display:inline}
 .vbar{position:absolute;left:0;right:0;bottom:0;padding:10px 10px calc(env(safe-area-inset-bottom) + 12px);background:linear-gradient(#7a4a26,#5b351a);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;border-radius:18px 18px 0 0;z-index:2}
 #plazaView{background:#cfe3b0 center/cover no-repeat}
 .ptxt{position:absolute;top:calc(env(safe-area-inset-top) + 64px);left:0;right:0;text-align:center;font-size:12px;font-weight:800;color:#4a2e1c}
-.pz{position:absolute;width:88px;text-align:center;cursor:pointer;animation:stroll 9s ease-in-out infinite alternate}
+.pz{position:absolute;width:88px;text-align:center;cursor:pointer;animation:stroll 9s ease-in-out infinite alternate;transition:left .5s ease-out}
+.pz.hop .pzm{animation:pzHop .5s ease-out}
+@keyframes pzHop{0%{transform:translateY(0) scale(1,1)}15%{transform:translateY(0) scale(1.1,.85)}50%{transform:translateY(-38px) scale(.95,1.08)}85%{transform:translateY(0) scale(1.08,.9)}100%{transform:translateY(0) scale(1,1)}}
 .pz .base{filter:drop-shadow(0 3px 2px #0004)}
 .pz span{display:inline-block;background:#fffa;border-radius:8px;padding:1px 6px;font-size:10px;font-weight:800}
 @keyframes stroll{0%{translate:-30px 0}50%{translate:20px -8px}100%{translate:40px 4px}}
@@ -1781,10 +1783,16 @@ async function plaza(){
   publishSoon(true);
   v.style.backgroundImage=`url(${IMG.bg_plaza})`;
   let list=[];try{list=dedupe((await NET.plaza()).filter(p=>p.key&&!p.dead&&Date.now()-(p.lastSeen||0)<DAY))}catch(e){}
-  v.querySelector('.ptxt').textContent=list.length?'タップすると プロフィールが みられるよ':'いまは ほかに だれも いないみたい…';
+  v.querySelector('.ptxt').textContent=list.length?'タップで ぴょん！ もういちど タップで プロフィール':'いまは ほかに だれも いないみたい…';
   const me={...profile(),uid:NET.uid,me:true};
-  [...(S.dead?[]:[me]),...list.slice(0,12)].forEach((p,i)=>{const d=document.createElement('div');d.className='pz';d.style.left=(p.me?42:rnd(5,75))+'%';d.style.top=(p.me?64:rnd(44,78))+'%';d.style.animationDelay=(-Math.random()*8)+'s';
-    d.innerHTML=`<div class="pzm"></div><span>${esc(ngClean(p.name))}${p.me?'（あなた）':''}</span>`;drawMofu(d.querySelector('.pzm'),p);d.onclick=()=>p.me?myPlazaCard():plazaCard(p);v.appendChild(d)});
+  const spots=[];const place=me=>{if(me){spots.push([40,64]);return[40,64]}let best=null,bd=-1;for(let k=0;k<24;k++){const c=[rnd(3,74),rnd(44,78)];const dd=Math.min(99,...spots.map(([x,y])=>Math.hypot(x-c[0],(y-c[1])*1.6)));if(dd>bd){bd=dd;best=c}}spots.push(best);return best};
+  [...(S.dead?[]:[me]),...list.slice(0,12)].forEach((p,i)=>{const d=document.createElement('div');d.className='pz';const [lx,ty]=place(p.me);d.style.left=lx+'%';d.style.top=ty+'%';d.style.zIndex=Math.round(ty);d.style.animationDelay=(-Math.random()*8)+'s';
+    d.innerHTML=`<div class="pzm"></div><span>${esc(ngClean(p.name))}${p.me?'（あなた）':''}</span>`;drawMofu(d.querySelector('.pzm'),p);
+    let last=0;d.onclick=()=>{const now=Date.now();if(now-last<2500){last=0;p.me?myPlazaCard():plazaCard(p);return}last=now;
+      const cur=parseFloat(d.style.left);let dir=Math.random()<.5?-1:1;if(cur<14)dir=1;if(cur>66)dir=-1;
+      d.style.left=Math.max(2,Math.min(76,cur+dir*rnd(14,22)))+'%';d.classList.remove('hop');void d.offsetWidth;d.classList.add('hop');beep([660,880]);
+      const s=d.querySelector('span');if(!d._hint){d._hint=1;const o=s.innerHTML;s.innerHTML='もういちど タップで<br>プロフィール';setTimeout(()=>s.innerHTML=o,2400)}};
+    v.appendChild(d)});
 }
 function myPlazaCard(){
   const p={...profile(),uid:NET.uid};
