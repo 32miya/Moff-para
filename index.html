@@ -312,7 +312,7 @@ div.gImg{margin:8px auto 4px}
   <div class="panel" id="pZukan"><div class="card"><h2>もふもふ ずかん <small id="zkCount" style="font-size:12px"></small></h2><div class="zk" id="zkGrid"></div><div id="zkColors"></div><div class="opts"><button data-close><b>👌</b><div>とじる</div></button></div></div></div>
   <div class="panel" id="pEvo"><div class="card"><h2 id="evoTitle"></h2><img class="evoImg" id="evoImg" alt=""><p id="evoText"></p><div class="opts"><button data-close><b>🎉</b><div>やったね！</div></button></div></div></div>
   <div class="panel" id="pGuest"><div class="card"><h2 id="gTitle"></h2><img class="gImg" id="gPImg" alt=""><div class="hearts" id="gHearts"></div><p id="gText"></p><div class="opts" id="gOpts"></div></div></div>
-  <div class="panel" id="pFriends"><div class="card"><h2>もりの ともだち</h2><div id="flist"></div><p style="font-size:11px;margin-top:6px">なかよし度が 💗5つ に なった おとなの もふもふ同士は、<b>けだまを わけあえる</b>よ。<br>ほかの人の もふもふと つながる通信は つぎのアップデートで！</p><div class="opts"><button data-close><b>👌</b><div>とじる</div></button></div></div></div>
+  <div class="panel" id="pFriends"><div class="card"><h2>もりの ともだち</h2><div id="flist"></div><p style="font-size:11px;margin-top:6px">なかよし度が 💗5つ に なった おとなの もふもふ同士は、<b>みっくちゅ できる</b>よ。<br>ほかの人の もふもふと つながる通信は つぎのアップデートで！</p><div class="opts"><button data-close><b>👌</b><div>とじる</div></button></div></div></div>
   <div class="panel" id="pBreed"><div class="card" id="breedCard"></div></div>
   <div id="visitView" class="ov"></div>
   <div id="dayView" class="ov"></div>
@@ -1274,9 +1274,9 @@ function renderGuest(){
 }
 function openGuest(){
   const v=S.visitor;if(!v)return;const f=fr(v.id),lv=love(f.id);const adult=stg().k==='final';
-  const txt=`<img class="gImg" id="gPImg" alt=""><div class="hearts">${heartStr(lv)}</div>`+(lv>=100?(adult?`${esc(S.name)} と ${f.n} は とっても なかよし！<br>いっしょに <b>けだまを わけあえる</b> よ`:'とっても なかよし！<br>おとなに なったら けだまを わけあえるよ'):'いっしょに すごして なかよくなろう');
+  const txt=`<img class="gImg" id="gPImg" alt=""><div class="hearts">${heartStr(lv)}</div>`+(lv>=100?(adult?`${esc(S.name)} と ${f.n} は とっても なかよし！<br>いっしょに <b>みっくちゅ できる</b> よ`:'とっても なかよし！<br>おとなに なったら みっくちゅ できるよ'):'いっしょに すごして なかよくなろう');
   const o=[{i:'🎾',t:'いっしょに あそぶ',s:'なかよし +15（1回の訪問で2回まで）',dis:v.play>=2,f:()=>guestAct('play')},{i:'🍓',t:'ベリーを おすそわけ',s:'なかよし +10',dis:v.gift>=1,f:()=>guestAct('gift')}];
-  if(lv>=100&&adult)o.push({i:'🧶',t:'けだまを わけあう',s:'あたらしい もふもふの玉が うまれる',f:()=>breedConfirm(f)});
+  if(lv>=100&&adult)o.push({i:'🧶',t:'みっくちゅ する',s:'あたらしい もふもふの玉が うまれる',f:()=>breedConfirm(f)});
   o.push({i:'👋',t:'とじる'});
   menu(f.n+' が あそびにきた',txt,o,'guest');setImg($('#gPImg'),IMG[f.img],f.hue);
 }
@@ -1295,11 +1295,11 @@ function guestAct(a){
   save();render();
 }
 function breedConfirm(f){
-  menu('けだまを わけあう？',`${esc(S.name)} と ${f.n} が すこしずつ けだまを だしあうと、<b>あたらしい もふもふの玉</b> が うまれるよ。<br><small>${esc(S.name)}（${curName()}）は こどもを たくして、<b>もりへ たびだちます</b>。ずかん・どんぐり・ともだち・どうぐは ひきつがれるよ。</small>`,
-   [{i:'🧶',t:'わけあう',f:()=>{closeMenu();breed(f)}},{i:'✖️',t:'まだ いっしょに いる'}]);
+  menu('みっくちゅ する？',`${esc(S.name)} と ${f.n} が ふわふわの けを まぜあわせて みっくちゅ すると、<b>あたらしい もふもふの玉</b> が うまれるよ。<br><small>${esc(S.name)}（${curName()}）は こどもを たくして、<b>もりへ たびだちます</b>。ずかん・どんぐり・ともだち・どうぐは ひきつがれるよ。</small>`,
+   [{i:'🧶',t:'みっくちゅ する',f:()=>{closeMenu();breed(f)}},{i:'✖️',t:'まだ いっしょに いる'}]);
 }
 function breed(f,preset){
-  evoBusy=true;speak(f.n+' と けだまを わけあうよ',2200);
+  evoBusy=true;speak(f.n+' と みっくちゅ するよ',2200);
   for(let i=0;i<8;i++)setTimeout(()=>fx(['💗','🧶','✨'][i%3]),i*220);
   setTimeout(()=>$('#evoFlash').classList.add('go'),1200);
   const boost=S.owned.includes('rainbowobj')?.03:0;
@@ -1307,7 +1307,7 @@ function breed(f,preset){
   const parent={name:S.name,form:S.form,hue:S.hue,rainbow:!!S.rainbow,gen:S.gen,partner:f.n};
   setTimeout(()=>{
     $('#evoFlash').classList.remove('go');evoBusy=false;
-    menu('あたらしい いのち！',`<img class="evoImg" id="brEgg" alt=""><b style="font-size:15px">${rainbow?'🌈 ':''}${colorName({hue,rainbow})}</b> の 玉！<br>${esc(parent.name)} と ${f.n} の けだまから<br>あたらしい <b>もふもふの玉</b> が うまれた！`,
+    menu('あたらしい いのち！',`<img class="evoImg" id="brEgg" alt=""><b style="font-size:15px">${rainbow?'🌈 ':''}${colorName({hue,rainbow})}</b> の 玉！<br>${esc(parent.name)} と ${f.n} の みっくちゅから<br>あたらしい <b>もふもふの玉</b> が うまれた！`,
      [{i:'🧶',t:'そだてはじめる',f:()=>{
        S.__g=mixGenes(S.genes,f.genes||randGenes());
        const keep={seen:S.seen,colors:S.colors,acorns:S.acorns,friends:S.friends,gen:S.gen+1,hue,rainbow,ancestors:[...S.ancestors,parent],field:S.field,yarn:S.yarn,inv:S.inv,owned:S.owned,placed:S.placed,net:S.net,released:S.released,partsSeen:S.partsSeen,wearOwned:S.wearOwned,genes:S.__g};
@@ -1354,7 +1354,7 @@ function zukan(){
 }
 
 /* ================= つうしん（ソーシャル） ================= */
-const STAMPS=['あそびにきたよ！','また あそぼうね','いいおへやだね！','おみやげ どうぞ','けだま わけっこ しよ？','げんき？','おやすみ〜','ありがとう！','💗','🎉','🌰','✨'];
+const STAMPS=['あそびにきたよ！','また あそぼうね','いいおへやだね！','おみやげ どうぞ','みっくちゅ しよ？','げんき？','おやすみ〜','ありがとう！','💗','🎉','🌰','✨'];
 const TREASURE={forest:{i:'🍁',n:'もみじ'},lake:{i:'🐚',n:'かいがら'},sky:{i:'☁️',n:'わたぐも'}};
 const SEASON_ITEMS={winter:'snowman',spring:'sakuratree',summer:'furin',autumn:'pumpkin'};
 const EVENTS=[
@@ -1418,7 +1418,7 @@ function pending(){return INBOX.filter(m=>['friendReq','breedReq','invite','deat
 function updMail(){const n=pending().length;const e=$('#mail');if(!e)return;e.style.display=NET.ready?'inline':'none';e.textContent=n?`📬${n}`:'📭'}
 function mailbox(){
   if(!netOk())return;
-  const desc=m=>{const fn=ngClean(m.fromName||'だれか');return({friendReq:`🤝 ${fn} から ともだち しんせい`,breedReq:`🧶 ${fn} から けだまわけの おさそい`,invite:`🎮 ${fn} から「${GAME_N[m.game]||'ゲーム'}」の おさそい`,visit:`🐾 ${fn} が あそびにきた${m.stamp?'「'+esc(m.stamp)+'」':''}`,letter:`💌 ${fn}「${esc(m.stamp)}」`,gift:`🎁 ${fn} から ${giftName(m.item)}`,friendOk:`🤝 ${fn} と ともだちに なった`,like:`👍 ${fn} が いいね`,breedRes:`🧶 ${fn} と けだまわけ`,unfriend:`👋 ${fn}`,death:`🕊 ${fn} から かなしい おしらせ`})[m.type]||m.type};
+  const desc=m=>{const fn=ngClean(m.fromName||'だれか');return({friendReq:`🤝 ${fn} から ともだち しんせい`,breedReq:`🧶 ${fn} から みっくちゅの おさそい`,invite:`🎮 ${fn} から「${GAME_N[m.game]||'ゲーム'}」の おさそい`,visit:`🐾 ${fn} が あそびにきた${m.stamp?'「'+esc(m.stamp)+'」':''}`,letter:`💌 ${fn}「${esc(m.stamp)}」`,gift:`🎁 ${fn} から ${giftName(m.item)}`,friendOk:`🤝 ${fn} と ともだちに なった`,like:`👍 ${fn} が いいね`,breedRes:`🧶 ${fn} と みっくちゅ`,unfriend:`👋 ${fn}`,death:`🕊 ${fn} から かなしい おしらせ`})[m.type]||m.type};
   const pend=pending();
   const opts=pend.map(m=>m.type==='death'?{i:'🕊',t:desc(m),s:'タップして よむ',f:()=>readDeath(m)}:{i:'📩',t:desc(m),s:'タップして へんじ',f:()=>answerReq(m)});
   const log=INBOX.filter(m=>!pend.includes(m)).slice(0,15).map(m=>`<div class="fl" style="font-size:12px">${desc(m)}<small style="margin-left:auto;font-size:10px">${new Date(m.at).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'})}</small></div>`).join('');
@@ -1431,8 +1431,8 @@ function answerReq(m){
     {i:'❌',t:'ことわる',f:done}]);
   if(m.type==='breedReq'){
     const ok=stg().k==='final'&&!isEgg()&&!weakLv();
-    menu('🧶 けだまわけの おさそい',`<b>${fn}</b>（${colorName(m)}の ${FINALS[m.form]?.n||'もふもふ'}）が けだまを わけあおうと いっているよ。<br><small>${ok?`うけると あたらしい 玉が うまれて、${esc(S.name)} は もりへ たびだちます。<br>あいしょうが わるいと けだまが からまることも…`:'おとなの すがたに なってから うけられるよ'}</small>`,[
-      ...(ok?[{i:'🧶',t:'わけあう',f:()=>{done();resolveBreed(m)}}]:[]),{i:'❌',t:ok?'ことわる':'とじる',f:ok?done:null}]);
+    menu('🧶 みっくちゅの おさそい',`<b>${fn}</b>（${colorName(m)}の ${FINALS[m.form]?.n||'もふもふ'}）が みっくちゅ しようと いっているよ。<br><small>${ok?`うけると あたらしい 玉が うまれて、${esc(S.name)} は もりへ たびだちます。<br>あいしょうが わるいと しっぱいして けが からまることも…`:'おとなの すがたに なってから うけられるよ'}</small>`,[
+      ...(ok?[{i:'🧶',t:'みっくちゅ する',f:()=>{done();resolveBreed(m)}}]:[]),{i:'❌',t:ok?'ことわる':'とじる',f:ok?done:null}]);
   }
   if(m.type==='invite')menu('🎮 あそびの おさそい',`<b>${fn}</b> が「${GAME_N[m.game]}」に さそってくれたよ！`,[
     {i:'▶️',t:'あそぶ',f:()=>{done();joinRoom(m.room,m.game,m.from,fn)}},{i:'❌',t:'ことわる',f:done}]);
@@ -1603,7 +1603,7 @@ async function friendSheet(uid){
     {i:'🎁',t:'おくりもの',f:()=>giftMenu(uid)},
     {i:'💌',t:'スタンプを おくる',f:()=>stampMenu(uid,'letter')},
     {i:'🎮',t:'いっしょに あそぶ',s:'あいてが ゲームを ひらいている ときに',f:()=>inviteMenu(uid)},
-    ...(adult&&pAdult&&lv>=100?[{i:'🧶',t:'けだまわけに さそう',s:'あいてが うけると 玉が うまれる',f:()=>{NET.send(uid,{type:'breedReq',fromName:ngClean(S.name),hue:S.hue,rainbow:!!S.rainbow,form:S.form,genes:S.genes});toast('🧶 おさそいを おくったよ')}}]:[{i:'🧶',t:'けだまわけ',s:'おたがい おとなで なかよし💗5つに なったら',dis:true}]),
+    ...(adult&&pAdult&&lv>=100?[{i:'🧶',t:'みっくちゅに さそう',s:'あいてが うけると 玉が うまれる',f:()=>{NET.send(uid,{type:'breedReq',fromName:ngClean(S.name),hue:S.hue,rainbow:!!S.rainbow,form:S.form,genes:S.genes});toast('🧶 おさそいを おくったよ')}}]:[{i:'🧶',t:'みっくちゅ',s:'おたがい おとなで なかよし💗5つに なったら',dis:true}]),
     {i:'👋',t:'ともだちを やめる',f:()=>menu('ほんとうに やめる？',`${esc(f.name)} と ともだちを やめるよ`,[{i:'👋',t:'やめる',f:()=>{delete N().friends[uid];NET.send(uid,{type:'unfriend',fromName:ngClean(S.name)}).catch(()=>{});save();toast('ともだちを やめたよ')}},{i:'✖️',t:'もどる'}])},
     {i:'👌',t:'とじる'}]);
   if(p)drawMofu($('#fsImg'),p);
@@ -1667,7 +1667,7 @@ function visit(p){
 }
 function likeP(p){const k=p.uid+today();if(N().likesGiven[k]){toast('きょうは もう いいね したよ');return}N().likesGiven[k]=1;NET.like(p.uid).catch(()=>{});NET.send(p.uid,{type:'like',fromName:ngClean(S.name)}).catch(()=>{});toast('👍 いいね した！');save()}
 
-/* ---------- けだまわけ（通信） ---------- */
+/* ---------- みっくちゅ（通信） ---------- */
 function resolveBreed(m){
   if(stg().k!=='final'){toast('おとなに なってから だよ');return}
   const f=N().friends[m.from], lv=f?.love||0;
@@ -1682,10 +1682,10 @@ function resolveBreed(m){
 }
 function applyBreedRes(m){
   const fn=ngClean(m.fromName||'ともだち');
-  if(!m.ok){S.tangle=Date.now()+DAY;S.clean=clamp(S.clean-30);diary(`${fn} と けだまわけ… からまって ボサボサに`);save();render();
-    menu('あいしょうが わるかった…',`${fn} との けだまが からまって、<b>${esc(S.name)} の けが ボサボサ</b>に なっちゃった！<br><small>1にちで もとに もどるよ。なかよしを ふやして また ためしてね</small>`,[{i:'🌀',t:'しかたない…'}]);return}
-  if(stg().k!=='final'){toast(`${fn} と けだまわけ できなかった…`);return}
-  diary(`${fn} と けだまを わけあった`);
+  if(!m.ok){S.tangle=Date.now()+DAY;S.clean=clamp(S.clean-30);diary(`${fn} と みっくちゅ… しっぱいして ボサボサに`);save();render();
+    menu('あいしょうが わるかった…',`${fn} との みっくちゅに しっぱいして、<b>${esc(S.name)} の けが ボサボサ</b>に なっちゃった！<br><small>1にちで もとに もどるよ。なかよしを ふやして また ためしてね</small>`,[{i:'🌀',t:'しかたない…'}]);return}
+  if(stg().k!=='final'){toast(`${fn} と みっくちゅ できなかった…`);return}
+  diary(`${fn} と みっくちゅ した`);
   breed({n:fn,hue:m.partnerHue??m.hue,id:null,genes:m.partnerGenes},{hue:m.hue,rainbow:!!m.rainbow});
 }
 
