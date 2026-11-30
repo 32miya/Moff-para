@@ -1408,7 +1408,7 @@ function onInbox(list){
     else if(m.type==='like'){N().handled.push(m.id);changed=true;toast(`👍 ${fn} が いいね してくれた`)}
     else if(m.type==='breedRes'){N().handled.push(m.id);changed=true;applyBreedRes(m)}
     else if(m.type==='moved'){N().handled.push(m.id);changed=true;const o=N().friends[m.oldUid];if(o){N().friends[m.from]={...o,code:m.fromCode||o.code};delete N().friends[m.oldUid];toast(`📦 ${fn} が ひっこしてきたよ`)}}
-    else if(m.type==='death'&&!N().notedDeath?.includes(m.id)){(N().notedDeath??=[]).push(m.id);N().notedDeath=N().notedDeath.slice(-50);changed=true;const f=N().friends[m.from];if(f){f.lost=(f.lost||0)+1}diary(`🕊 ${fn}（${m.form||'もふもふ'}）が いのちを おえた…`);toast(`🕊 ${fn} から かなしい おしらせが とどいたよ`)}
+    else if(m.type==='death'&&!N().notedDeath?.includes(m.id)){(N().notedDeath??=[]).push(m.id);N().notedDeath=N().notedDeath.slice(-50);changed=true;const f=N().friends[m.from];if(f){f.lost=(f.lost||0)+1;f.dead=Date.now()}diary(`🕊 ${fn}（${m.form||'もふもふ'}）が いのちを おえた…`);toast(`🕊 ${fn} から かなしい おしらせが とどいたよ`)}
     else if(m.type==='unfriend'){N().handled.push(m.id);changed=true;delete N().friends[m.from]}
   }
   N().handled=N().handled.slice(-300);
@@ -1474,14 +1474,23 @@ function friends(){
     const fl=Object.entries(N().friends);
     const html=tabs+(NET.ready?`<div class="fl" style="justify-content:space-between">あなたの コード<b style="font-size:18px;letter-spacing:2px">${NET.code}</b><button id="cpCode" style="padding:6px 10px;font-size:11px">コピー</button></div>
       <div style="display:flex;gap:6px;margin-bottom:8px"><input id="addCode" maxlength="6" placeholder="ともだちの コード" style="margin:0;font-size:15px;text-transform:uppercase"><button id="addBtn" style="flex:none;padding:8px 12px;font-size:12px">しんせい</button></div>`:`<p>つうしん できません<br><small style="font-size:10px">${esc(NET.err||'')}</small></p>`)+
-      (fl.length?'<div class="menuScroll" style="max-height:30vh">'+fl.map(([u,f])=>`<button data-u="${u}"><b>🧸</b><div>${esc(f.name)}<small>${heartStr(f.love||0)}</small></div></button>`).join('')+'</div>':'<p style="font-size:12px">コードを おしえあって ともだちに なろう！<br>🌳ひろば でも ともだちを さがせるよ</p>')+
+      (fl.length?'<div class="menuScroll" style="max-height:30vh">'+fl.map(([u,f])=>`<button data-u="${u}"><b class="fic">${f.dead?'🪦':'🧸'}</b><div>${esc(f.name)}<small>${f.dead?'てんごくへ いったよ…':heartStr(f.love||0)}</small></div></button>`).join('')+'</div>':'<p style="font-size:12px">コードを おしえあって ともだちに なろう！<br>🌳ひろば でも ともだちを さがせるよ</p>')+
       (NET.mode==='test'?'<p style="font-size:10px;color:#8a5a33">テスト通信モード：おなじ ブラウザの べつタブ（URLの さいごに #p2）と つうしん できます</p>':'');
     menu('💌 ともだち',html,[{i:'👌',t:'とじる'}]);
     const cp=$('#cpCode');if(cp)cp.onclick=()=>{try{navigator.clipboard.writeText(NET.code).then(()=>toast('コピーしたよ'),()=>toast(NET.code))}catch(e){toast(NET.code)}};
     const ab=$('#addBtn');if(ab)ab.onclick=()=>sendFriendReq(($('#addCode').value||'').trim().toUpperCase());
     $('#menuText').querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>friendSheet(b.dataset.u));
+    refreshFriendStatus();
   }
   $('#menuText').querySelectorAll('.shopTab [data-t]').forEach(b=>b.onclick=()=>{fTab=b.dataset.t;friends()});
+}
+async function refreshFriendStatus(){
+  const ids=Object.keys(N().friends).slice(0,30);let ch=false;
+  await Promise.all(ids.map(async u=>{let p=null;try{p=await Promise.race([NET.getProfile(u),new Promise(r=>setTimeout(()=>r(undefined),6000))])}catch(e){}
+    if(p===undefined||!p)return;const f=N().friends[u];if(!f)return;
+    const d=p.dead?(f.dead||Date.now()):0;if(!!d!==!!f.dead){f.dead=d;ch=true}if(p.name&&!p.dead&&p.name!==f.name){f.name=ngClean(p.name);ch=true}
+    const b=document.querySelector(`#menuText [data-u="${u}"]`);if(b){b.querySelector('.fic').textContent=f.dead?'🪦':'🧸';b.querySelector('small').textContent=f.dead?'てんごくへ いったよ…':heartStr(f.love||0)}}));
+  if(ch)save();
 }
 async function sendFriendReq(code,uid){
   if(!netOk())return;
@@ -1505,6 +1514,11 @@ async function friendSheet(uid){
   const f=N().friends[uid];if(!f)return;
   menu(f.name+' と','<p>よみこみちゅう…</p>',[{i:'↩️',t:'もどる',f:()=>friends()}]);
   let p=null;try{p=await Promise.race([NET.getProfile(uid),new Promise(r=>setTimeout(()=>r(null),6000))])}catch(e){}
+  if(p&&p.dead){f.dead=f.dead||Date.now();save();
+    menu(f.name+' 🪦',`<div class="gImg" id="fsImg"><img src="${IMG.grave}" style="width:100%" alt=""></div><b>${esc(f.name)}</b> は てんごくへ いったよ…<br><small>あたらしい たまが うまれたら また あそべるよ</small>`,[
+      {i:'💐',t:'おはなを そなえる',f:()=>{NET.send(uid,{type:'letter',fromName:ngClean(S.name),stamp:'💐 おはなを そなえたよ'}).catch(()=>{});toast('💐 おはなを そなえたよ')}},
+      {i:'↩️',t:'もどる',f:()=>friends()}]);return}
+  if(p&&!p.dead&&f.dead){f.dead=0;save()}
   const adult=stg().k==='final', pAdult=p&&p.adult;
   const lv=f.love||0;
   const info=p?`<div class="gImg" id="fsImg"></div><b>${esc(ngClean(p.name))}</b>（${colorName(p)}の ${keyName(p.key)}）<br>${FIELDS[p.field]?.icon||''}${FIELDS[p.field]?.n||''}・${p.gen}せだい・最終ログイン ${agoText(p.lastSeen)}<div class="hearts">${heartStr(lv)}</div>`:'<p>じょうほうが よめなかった</p>';
