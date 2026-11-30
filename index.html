@@ -691,7 +691,7 @@ function simulate(now){
     const d=new Date(t);
     const bed=isBed(d);
     if(!S.sleeping&&(S.energy<=5||(bed&&t>(S.awakeTill||0)))){S.sleeping=true;S.nap=!bed;S.lightMin=0}
-    if(S.sleeping&&!bed&&(!S.nap||S.energy>=60)){S.sleeping=false;S.nap=false;S.lights=true}
+    if(S.sleeping&&!bed&&(!S.nap||S.energy>=95)){S.sleeping=false;S.nap=false;S.lights=true}
     if(S.sleeping&&bed&&S.lights){S.lightMin=(S.lightMin||0)+1;if(S.lightMin===30){S.stats.miss++;S.mood=clamp(S.mood-10)}}
     const sl=S.sleeping, k=S.sick?1.5:1;
     if(S.debt>0){if(sl)S.debt=Math.max(0,S.debt-(S.lights?1:2));else if(S.debt>=180&&!S.debtMiss){S.debtMiss=1;S.stats.miss++}}else S.debtMiss=0;
