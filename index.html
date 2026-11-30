@@ -1741,7 +1741,7 @@ function resolveBreed(m){
   if(stg().k!=='final'){toast('おとなに なってから だよ');return}
   const f=N().friends[m.from], lv=f?.love||0;
   const okP=.6+lv/400+(cdist(S.hue,m.hue)<60?.1:0);
-  const ok=true; // おたがいに OK したら かならず せいこう
+  const ok=Math.random()<okP;
   const hue=mixHue(S.hue,m.hue);
   const boost=S.owned.includes('rainbowobj')?.03:0;
   const rainbow=Math.random()<((S.rainbow||m.rainbow)?.3:RAINBOW_RATE+boost);
