@@ -1403,7 +1403,7 @@ function onInbox(list){
     if(N().handled.includes(m.id))continue;
     const fn=ngClean(m.fromName||'だれか');
     if(m.type==='visit'){N().handled.push(m.id);changed=true;addNetLove(m.from,m.auto?5:10);N().foot.unshift({id:m.id,name:fn,stamp:m.stamp||'',at:m.at});N().foot=N().foot.slice(0,6);diary(`${fn} が あそびにきた${m.stamp?'「'+m.stamp+'」':''}`);toast(`🐾 ${fn} が あそびにきたよ`);beep([988,784])}
-    else if(m.type==='letter'){N().handled.push(m.id);changed=true;if(m.date)addDateMemory(m,fn);N().foot.unshift({id:m.id,name:fn,stamp:m.stamp||'',at:m.at});N().foot=N().foot.slice(0,6);toast(`💌 ${fn}「${m.stamp}」`)}
+    else if(m.type==='letter'){N().handled.push(m.id);changed=true;if(m.date)addDateMemory(m,fn);if(m.dateOk)dateAccepted(m,fn);if(m.dateNo){toast(`💔 ${fn} は いま デートに いけないみたい`);diary(`${fn} に デートを ことわられた…`)}N().foot.unshift({id:m.id,name:fn,stamp:m.stamp||'',at:m.at});N().foot=N().foot.slice(0,6);toast(`💌 ${fn}「${m.stamp}」`)}
     else if(m.type==='gift'){N().handled.push(m.id);changed=true;receiveGift(m.item,fn);addNetLove(m.from,5)}
     else if(m.type==='friendOk'){N().handled.push(m.id);changed=true;addFriend(m.from,m.fromName,m.fromCode);toast(`🤝 ${fn} と ともだちに なった！`);diary(`${fn} と ともだちに なった`)}
     else if(m.type==='like'){N().handled.push(m.id);changed=true;toast(`👍 ${fn} が いいね してくれた`)}
@@ -1420,7 +1420,7 @@ function pending(){return INBOX.filter(m=>['friendReq','breedReq','invite','deat
 function updMail(){const n=pending().length;const e=$('#mail');if(!e)return;e.style.display=NET.ready?'inline':'none';e.textContent=n?`📬${n}`:'📭'}
 function mailbox(){
   if(!netOk())return;
-  const desc=m=>{const fn=ngClean(m.fromName||'だれか');return({friendReq:`🤝 ${fn} から ともだち しんせい`,breedReq:`🧶 ${fn} から みっくちゅの おさそい`,invite:`🎮 ${fn} から「${GAME_N[m.game]||'ゲーム'}」の おさそい`,visit:`🐾 ${fn} が あそびにきた${m.stamp?'「'+esc(m.stamp)+'」':''}`,letter:`💌 ${fn}「${esc(m.stamp)}」`,gift:`🎁 ${fn} から ${giftName(m.item)}`,friendOk:`🤝 ${fn} と ともだちに なった`,like:`👍 ${fn} が いいね`,breedRes:`🧶 ${fn} と みっくちゅ`,unfriend:`👋 ${fn}`,death:`🕊 ${fn} から かなしい おしらせ`})[m.type]||m.type};
+  const desc=m=>{const fn=ngClean(m.fromName||'だれか');return({friendReq:`🤝 ${fn} から ともだち しんせい`,breedReq:`🧶 ${fn} から みっくちゅの おさそい`,invite:m.kind==='date'?`💕 ${fn} から デートの おさそい`:`🎮 ${fn} から「${GAME_N[m.game]||'ゲーム'}」の おさそい`,visit:`🐾 ${fn} が あそびにきた${m.stamp?'「'+esc(m.stamp)+'」':''}`,letter:`💌 ${fn}「${esc(m.stamp)}」`,gift:`🎁 ${fn} から ${giftName(m.item)}`,friendOk:`🤝 ${fn} と ともだちに なった`,like:`👍 ${fn} が いいね`,breedRes:`🧶 ${fn} と みっくちゅ`,unfriend:`👋 ${fn}`,death:`🕊 ${fn} から かなしい おしらせ`})[m.type]||m.type};
   const pend=pending();
   const opts=pend.map(m=>m.type==='death'?{i:'🕊',t:desc(m),s:'タップして よむ',f:()=>readDeath(m)}:{i:'📩',t:desc(m),s:'タップして へんじ',f:()=>answerReq(m)});
   const log=INBOX.filter(m=>!pend.includes(m)).slice(0,15).map(m=>`<div class="fl" style="font-size:12px">${desc(m)}<small style="margin-left:auto;font-size:10px">${new Date(m.at).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'})}</small></div>`).join('');
@@ -1436,6 +1436,12 @@ function answerReq(m){
     menu('🧶 みっくちゅの おさそい',`<b>${fn}</b>（${colorName(m)}の ${FINALS[m.form]?.n||'もふもふ'}）が みっくちゅ しようと いっているよ。<br><small>${ok?`うけると あたらしい 玉が うまれて、${esc(S.name)} は もりへ たびだちます。<br>あいしょうが わるいと しっぱいして けが からまることも…`:'おとなの すがたに なってから うけられるよ'}</small>`,[
       ...(ok?[{i:'🧶',t:'みっくちゅ する',f:()=>{done();resolveBreed(m)}}]:[]),{i:'❌',t:ok?'ことわる':'とじる',f:ok?done:null}]);
   }
+  if(m.type==='invite'&&m.kind==='date'){const sp=DATES.find(d=>d.id===m.spot)||DATES[0];const why=dateWhy('u:'+m.from,true);const old=Date.now()-(m.at||Date.now())>DAY;
+    menu('💕 デートの おさそい',`<div class="gImg" id="dInvImg" style="position:relative;background:url(${IMG[sp.img]}) center/cover;border-radius:12px;aspect-ratio:9/12"><div id="dInvMofu" style="position:absolute;width:56%;left:22%;bottom:8%"></div></div><b>${fn}</b> が <b>${sp.i} ${sp.n}</b> に<br>デートに さそってくれたよ！${old?'<br><small>（きのうより まえの おさそいだよ）</small>':''}${why?`<br><small>${why}</small>`:''}`,[
+      ...(why?[]:[{i:'💕',t:'いく',f:()=>{done();acceptDate(m,sp,fn)}}]),
+      {i:'❌',t:'ことわる',f:()=>{done();NET.send(m.from,{type:'letter',fromName:ngClean(S.name),stamp:'🙇 ごめんね また こんど',dateNo:1}).catch(()=>{})}},
+      ...(why?[{i:'⏳',t:'あとで',f:null}]:[])]);
+    if(m.look)drawMofu($('#dInvMofu'),m.look);return}
   if(m.type==='invite')menu('🎮 あそびの おさそい',`<b>${fn}</b> が「${GAME_N[m.game]}」に さそってくれたよ！`,[
     {i:'▶️',t:'あそぶ',f:()=>{done();joinRoom(m.room,m.game,m.from,fn)}},{i:'❌',t:'ことわる',f:done}]);
 }
@@ -1450,19 +1456,19 @@ const DATES=[
  {id:'hill',  n:'ほしぞらの おか',img:'d_hill',  i:'🌙',lines:['ながれぼし！','ほたるが ひかってる','ずっと いっしょに いようね']}];
 const DATE_CD=60*MIN;
 function myLook(){const p=profile();return{name:p.name,key:p.key,hue:p.hue,rainbow:p.rainbow,genes:p.genes,wear:p.wear,stage:p.stage}}
-function dateCheck(key){
-  if(S.dead||isEgg()||S.stage<3){toast('ベビーモフ いじょうに なったら デートできるよ');return false}
-  if(busy())return false;
-  if(S.sleeping){toast('いまは ねているよ');return false}
-  if(S.sick){toast('びょうきが なおってからに しよう');return false}
-  if(S.energy<15){toast('つかれていて でかけられないよ…');return false}
-  const t=(N().dateAt??={})[key]||0;if(Date.now()-t<DATE_CD){toast(`さっき デートしたよ。あと ${Math.ceil((DATE_CD-(Date.now()-t))/MIN)}ふん まってね`);return false}
-  return true;
+function dateWhy(key,incoming){
+  if(S.dead||isEgg()||S.stage<3)return 'ベビーモフ いじょうに なったら デートできるよ';
+  if(S.sleeping)return 'いまは ねているよ';
+  if(S.sick)return 'びょうきが なおってからに しよう';
+  if(S.energy<15)return 'つかれていて でかけられないよ…';
+  if(!incoming){const t=(N().dateAt??={})[key]||0;if(Date.now()-t<DATE_CD)return `さっき さそったよ。あと ${Math.ceil((DATE_CD-(Date.now()-t))/MIN)}ふん まってね`}
+  return '';
 }
+function dateCheck(key,incoming){if(!incoming&&busy())return false;const w=dateWhy(key,incoming);if(w){toast(w);return false}return true}
 function datePick(partner){
   if(!dateCheck(partner.key))return;
   menu('💕 どこへ いく？',`<b>${esc(partner.name)}</b> と デートに いこう！<br><small>げんきを すこし つかうよ</small>`,[
-    ...DATES.map(d=>({i:d.i,t:d.n,f:()=>playDate(d,partner)})),{i:'✖️',t:'やめる'}]);
+    ...DATES.map(d=>({i:d.i,t:d.n,f:()=>partner.uid?sendDateInvite(d,partner):playDate(d,partner)})),{i:'✖️',t:'やめる'}]);
 }
 function dateLayer(){let v=$('#dateView');if(!v){v=document.createElement('div');v.id='dateView';v.style.cssText='position:fixed;inset:0;z-index:60;display:none;background:#000 center/cover no-repeat;overflow:hidden';$('#app').appendChild(v)}return v}
 function dateScene(v,spot,me,you,still){
@@ -1478,9 +1484,24 @@ function dateScene(v,spot,me,you,still){
   if(!still)requestAnimationFrame(()=>requestAnimationFrame(()=>{$('#dmMe').style.left='22%';$('#dmYou').style.left='50%'}));
 }
 function dateHearts(n){const h=$('#dHearts');if(!h)return;for(let i=0;i<n;i++)setTimeout(()=>{const e=document.createElement('div');e.textContent=pick(['💕','💗','💞','✨']);e.style.cssText=`position:absolute;left:${rnd(25,70)}%;bottom:30%;font-size:${rnd(18,30)}px;transition:transform 2.4s ease-out,opacity 2.4s;opacity:1`;h.appendChild(e);requestAnimationFrame(()=>{e.style.transform=`translateY(-${rnd(120,260)}px)`;e.style.opacity=0});setTimeout(()=>e.remove(),2600)},i*220)}
+function sendDateInvite(spot,partner){
+  if(!netOk()||!dateCheck(partner.key))return;
+  (N().dateAt??={})[partner.key]=Date.now();save();
+  NET.send(partner.uid,{type:'invite',kind:'date',spot:spot.id,fromName:ngClean(S.name),look:myLook()}).then(()=>{toast(`💌 ${partner.name} に ${spot.n}デートの おさそいを おくったよ`);diary(`${partner.name} を ${spot.n}デートに さそった`)},()=>{N().dateAt[partner.key]=0;toast('おくれなかった…')});
+}
+function acceptDate(m,sp,fn){
+  NET.send(m.from,{type:'letter',fromName:ngClean(S.name),stamp:`💕 ${sp.n} いこう！`.slice(0,20),dateOk:{spot:sp.id,look:myLook()}}).catch(()=>{});
+  playDate(sp,{name:fn,key:'u:'+m.from,uid:m.from,look:m.look||{key:'kids'},incoming:true});
+}
+function dateAccepted(m,fn){
+  const sp=DATES.find(d=>d.id===m.dateOk.spot);if(!sp)return;
+  diary(`💕 ${fn} が デートに きてくれた`);
+  const go=()=>{if(dateWhy('u:'+m.from,true)){addDateMemory({id:m.id,from:m.from,at:m.at,date:{spot:sp.id,look:m.dateOk.look}},fn);save();toast(`💕 ${fn} と ${sp.n}デート！ おもいでに のこしたよ`);return}playDate(sp,{name:fn,key:'u:'+m.from,uid:m.from,look:{...m.dateOk.look,name:fn},incoming:true})};
+  if(busy()||document.querySelector('.panel.on')||$('#dateView')?.style.display==='block'){toast(`💕 ${fn} が デートに きてくれた！`);setTimeout(()=>{if(!busy())go()},2500)}else go();
+}
 function playDate(spot,partner){
-  if(!dateCheck(partner.key))return;
-  N().dateAt[partner.key]=Date.now();
+  if(!dateCheck(partner.key,partner.incoming))return;
+  (N().dateAt??={})[partner.key]=Date.now();
   S.energy=clamp(S.energy-10);S.mood=clamp(S.mood+15);
   if(partner.uid)addNetLove(partner.uid,8);else if(partner.npc)S.friends[partner.npc]=Math.min(100,(S.friends[partner.npc]||0)+10);
   save();
@@ -1493,7 +1514,6 @@ function playDate(spot,partner){
       const mem={id:Date.now().toString(36),spot:spot.id,at:Date.now(),me,you:{...partner.look,name:partner.name}};
       (N().album??=[]).unshift(mem);N().album=N().album.slice(0,60);
       diary(`💕 ${partner.name} と ${spot.n}で デートした`);
-      if(partner.uid&&NET.ready)NET.send(partner.uid,{type:'letter',fromName:ngClean(S.name),stamp:`💕 ${spot.n}で デート`.slice(0,20),date:{spot:spot.id,look:me}}).catch(()=>{});
       save();v.style.filter='brightness(2.2)';setTimeout(()=>v.style.filter='',180);beep([1200]);
       b.innerHTML=`<div style="background:#fff8ecee;border-radius:12px;padding:6px 12px;font-weight:800;font-size:13px">📸 ふたりの おもいでに のこしたよ</div><button id="dHome" style="padding:12px 22px;border-radius:14px;font-weight:800;font-size:15px;background:#fff8ec;box-shadow:0 4px 0 #b8875a">🏡 おうちに かえる</button>`;
       $('#dHome').onclick=()=>{v.style.display='none';v.innerHTML='';render()};
