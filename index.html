@@ -956,9 +956,11 @@ function partsHTML(gn,w){
   return h;
 }
 // ほかの もふもふ（ともだち・ひろば）を パーツ・きせかえ つきで かく
+function fitTall(img,box){const f=()=>{const w=img.naturalWidth,h=img.naturalHeight;if(!w||!h)return;const a=w/h;box.style.width=(a<.87?Math.round(a/.87*100):100)+'%';box.style.marginLeft=box.style.marginRight='auto'};img.addEventListener('load',f);if(img.complete)f()}
 function drawMofu(el,p){
   const shift=p.rainbow?0:(p.hue||0);
   el.innerHTML=`<div class="mb"><img class="base" alt=""><div class="lk">${(p.stage>=3&&p.stage!=null)?partsHTML(p.genes,p.wear):''}</div></div>`;
+  fitTall(el.querySelector('.base'),el.querySelector('.mb'));
   setImg(el.querySelector('.base'),IMG[p.key]||IMG.o_front,shift);
   el.querySelectorAll('.lk img[data-k]').forEach(i=>setImg(i,IMG[i.dataset.k],shift));
   el.querySelectorAll('.lk img[data-w]').forEach(i=>i.src=IMG[i.dataset.w]);
@@ -2148,6 +2150,7 @@ $('#dbgLife').onclick=()=>{if(stg().k!=='final'){toast('さいごの すがた�
 $('#dbgWeak').onclick=()=>{if(isEgg())return;S.weakMin=S.weakMin<120?130:S.weakMin<360?370:715;S.hunger=0;save();render();toast('⚠️ たいちょう '+['げんき','よわる','きとく'][weakLv()])};
 $('#dbgAcorn').onclick=()=>{S.acorns+=30;S.yarn+=10;save();render();toast('🌰 +30 🧶 +10')};
 $('#dbgReset').onclick=()=>{if($('#dbgReset').dataset.ok){try{localStorage.removeItem(KEY)}catch(e){}location.reload()}else{$('#dbgReset').dataset.ok=1;$('#dbgReset').textContent='🗑 もういちど おすと けす'}};
+fitTall($('#mofu'),$('#mofuBody'));
 window.__mofu={get S(){return S},pickup,doRelease,startTutorial,cloudBackup,NET,friends,mailbox,plaza,visit,eventMenu,set S(v){S=v},checkEvolve,zukan,setFace,spawnVisitor,openGuest,setZoom,tick,render,drawMofu};
 titleScreen();
 }
