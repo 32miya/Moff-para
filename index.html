@@ -384,7 +384,12 @@ const $=s=>document.querySelector(s);
    FIREBASE_CONFIG が空なら「テスト通信モード」：同じ端末・同じブラウザの別タブ同士で通信できる（URLの末尾に #p2 などをつけると別プレイヤー）
 */
 const FIREBASE_CONFIG = {
-  // ここに Firebase の設定（apiKey など）を貼る
+  apiKey: "AIzaSyCqoi3faHDj3B8vZxXJdyCR1Bzo9_3_mqM",
+  authDomain: "moff-para.firebaseapp.com",
+  projectId: "moff-para",
+  storageBucket: "moff-para.firebasestorage.app",
+  messagingSenderId: "817152098289",
+  appId: "1:817152098289:web:7e467c1a28136905580e50",
 };
 const FB_VER='10.12.2';
 const SLOT=(location.hash.match(/^#p(\d)$/)||[])[1]||'';
