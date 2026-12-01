@@ -181,7 +181,8 @@ body.calling #call{display:inline}
 .pz.hop .pzm{animation:pzHop .5s ease-out}
 @keyframes pzHop{0%{transform:translateY(0) scale(1,1)}15%{transform:translateY(0) scale(1.1,.85)}50%{transform:translateY(-38px) scale(.95,1.08)}85%{transform:translateY(0) scale(1.08,.9)}100%{transform:translateY(0) scale(1,1)}}
 .pz .base{filter:drop-shadow(0 3px 2px #0004)}
-.pz span{display:inline-block;background:#fffa;border-radius:8px;padding:1px 6px;font-size:10px;font-weight:800}
+.pz span{display:inline-block;background:#fffa;border-radius:8px;padding:1px 6px;font-size:10px;font-weight:800;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:top}
+.pzme span{background:#ffe9a8}.pzfr span{background:#ffe0ef}
 @keyframes stroll{0%{translate:-30px 0}50%{translate:20px -8px}100%{translate:40px 4px}}
 #foot .ft{position:absolute;bottom:1%;font-size:24px;z-index:4;cursor:pointer;animation:pop .4s ease-out,hop 1.2s ease-in-out infinite;opacity:.85}
 #mofuWrap.hint #mofu{animation:breathe 2.6s ease-in-out infinite,glowHint 1.6s ease-in-out infinite}
@@ -1851,19 +1852,33 @@ function runNetGame(id,r){
 
 /* ---------- ひろば ---------- */
 const pKey=p=>p.pid||('n:'+(p.name||'')+'|'+(p.key||'')+'|'+(p.hue||0));
-function dedupe(list){const seen=new Set(),me=N().pid,out=[];for(const p of list){if(p.uid===NET.uid||(me&&p.pid===me))continue;const k=pKey(p);if(seen.has(k))continue;seen.add(k);out.push(p)}return out}
+const idKey3=p=>'n:'+(p.name||'')+'|'+(p.key||'')+'|'+(p.hue||0);
+function dedupe(list){const seen=new Set(),me=N().pid,mine=idKey3({...profile()}),out=[];
+  for(const p of [...list].sort((a,b)=>(b.lastSeen||0)-(a.lastSeen||0))){if(p.uid===NET.uid||(me&&p.pid===me)||idKey3(p)===mine)continue;
+    const k=pKey(p),k3=idKey3(p);if(seen.has(k)||seen.has(k3))continue;seen.add(k);seen.add(k3);out.push(p)}return out}
 async function plaza(){
   if(!netOk())return;
   const v=$('#plazaView');v.innerHTML='<div class="vtitle">🌳 もりの ひろば</div><div class="ptxt">よみこみちゅう…</div><div class="vbar"><button id="pzBack"><b>🏡</b>かえる</button></div>';v.classList.add('on');
   $('#pzBack').onclick=()=>v.classList.remove('on');
   publishSoon(true);
   v.style.backgroundImage=`url(${IMG.bg_plaza})`;
-  let list=[];try{list=dedupe((await NET.plaza()).filter(p=>p.key&&!p.dead&&Date.now()-(p.lastSeen||0)<DAY))}catch(e){}
-  v.querySelector('.ptxt').textContent=list.length?'タップで ぴょん！ もういちど タップで プロフィール':'いまは ほかに だれも いないみたい…';
+  let list=[];try{list=dedupe((await NET.plaza()).filter(p=>p.key&&p.key!=='grave'&&!p.dead&&!N().friends[p.uid]?.dead&&Date.now()-(p.lastSeen||0)<DAY))}catch(e){}
+  list.sort((a,b)=>isFr(b)-isFr(a)||(b.lastSeen||0)-(a.lastSeen||0));
+  plazaList=list;plazaPage=0;drawPlaza();
+}
+let plazaList=[],plazaPage=0;const isFr=p=>p&&!p.me&&N().friends[p.uid]?1:0;
+// ひろばの ばしょ：おく（ちいさく）→ てまえ（おおきく）。かさならない ように わくを きめておく
+const PZ_SLOTS=[[8,44,.68],[40,43,.68],[71,44,.68],[1,55,.84],[27,56,.84],[52,55,.84],[76,56,.84],[5,69,1],[73,69,1]];
+function drawPlaza(){
+  const v=$('#plazaView');v.querySelectorAll('.pz').forEach(e=>e.remove());const list=plazaList,per=PZ_SLOTS.length,pages=Math.max(1,Math.ceil(list.length/per));
+  const shown=list.slice(plazaPage*per,plazaPage*per+per);
+  v.querySelector('.ptxt').innerHTML=list.length?`いま ひろばに <b>${list.length+(S.dead?0:1)}にん</b>${pages>1?`（${plazaPage+1}/${pages}）`:''}<br><small>タップで ぴょん！ もういちど タップで プロフィール</small>`:'いまは ほかに だれも いないみたい…';
+  let nb=v.querySelector('#pzNext');if(pages>1&&!nb){nb=document.createElement('button');nb.id='pzNext';nb.innerHTML='<b>🔄</b>ほかの みんな';v.querySelector('.vbar').appendChild(nb);nb.onclick=()=>{plazaPage=(plazaPage+1)%Math.ceil(plazaList.length/per);drawPlaza()}}
   const me={...profile(),uid:NET.uid,me:true};
-  const spots=[];const place=me=>{if(me){spots.push([40,64]);return[40,64]}let best=null,bd=-1;for(let k=0;k<24;k++){const c=[rnd(3,74),rnd(44,78)];const dd=Math.min(99,...spots.map(([x,y])=>Math.hypot(x-c[0],(y-c[1])*1.6)));if(dd>bd){bd=dd;best=c}}spots.push(best);return best};
-  [...(S.dead?[]:[me]),...list.slice(0,12)].forEach((p,i)=>{const d=document.createElement('div');d.className='pz';const [lx,ty]=place(p.me);d.style.left=lx+'%';d.style.top=ty+'%';d.style.zIndex=Math.round(ty);d.style.animationDelay=(-Math.random()*8)+'s';
-    d.innerHTML=`<div class="pzm"></div><span>${esc(ngClean(p.name))}${p.me?'（あなた）':''}</span>`;drawMofu(d.querySelector('.pzm'),p);
+  const items=[...(S.dead?[]:[[me,[40,70,1]]]),...shown.map((p,i)=>[p,PZ_SLOTS[i]])];
+  items.forEach(([p,[lx,ty,sc]])=>{const d=document.createElement('div');d.className='pz';d.style.left=lx+'%';d.style.top=ty+'%';d.style.width=Math.round(88*sc)+'px';d.style.zIndex=Math.round(ty);d.style.animationDelay=(-Math.random()*8)+'s';
+    if(p.me)d.classList.add('pzme');if(isFr(p))d.classList.add('pzfr');
+    d.innerHTML=`<div class="pzm"></div><span>${isFr(p)?'💛':''}${esc(ngClean(p.name))}${p.me?'（あなた）':''}</span>`;drawMofu(d.querySelector('.pzm'),p);
     let last=0;d.onclick=()=>{const now=Date.now();if(now-last<2500){last=0;p.me?myPlazaCard():plazaCard(p);return}last=now;
       const cur=parseFloat(d.style.left);let dir=Math.random()<.5?-1:1;if(cur<14)dir=1;if(cur>66)dir=-1;
       d.style.left=Math.max(2,Math.min(76,cur+dir*rnd(14,22)))+'%';d.classList.remove('hop');void d.offsetWidth;d.classList.add('hop');beep([660,880]);
@@ -2434,7 +2449,7 @@ $('#dbgWeak').onclick=()=>{if(isEgg())return;S.weakMin=S.weakMin<120?130:S.weakM
 $('#dbgAcorn').onclick=()=>{S.acorns+=30;S.yarn+=10;save();render();toast('🌰 +30 🧶 +10')};
 $('#dbgReset').onclick=()=>{if($('#dbgReset').dataset.ok){try{localStorage.removeItem(KEY)}catch(e){}location.reload()}else{$('#dbgReset').dataset.ok=1;$('#dbgReset').textContent='🗑 もういちど おすと けす'}};
 fitTall($('#mofu'),$('#mofuBody'),[$('#lookB'),$('#look')],()=>curKey());
-window.__mofu={checkLogin,loginInfo,BIG,LG,decideFinal,FIELDS,TEENS,FINALS,get S(){return S},pickup,doRelease,startTutorial,cloudBackup,NET,friends,mailbox,plaza,visit,eventMenu,set S(v){S=v},checkEvolve,zukan,setFace,spawnVisitor,openGuest,setZoom,tick,render,drawMofu,familyTree,partsZukan,addW,awayDiary,awaySnap,applyPrank,diaryList,info,feed,season:evSeason,rivalList,recordRival};
+window.__mofu={NET,plaza,checkLogin,loginInfo,BIG,LG,decideFinal,FIELDS,TEENS,FINALS,get S(){return S},pickup,doRelease,startTutorial,cloudBackup,NET,friends,mailbox,plaza,visit,eventMenu,set S(v){S=v},checkEvolve,zukan,setFace,spawnVisitor,openGuest,setZoom,tick,render,drawMofu,familyTree,partsZukan,addW,awayDiary,awaySnap,applyPrank,diaryList,info,feed,season:evSeason,rivalList,recordRival};
 titleScreen();
 }
 
