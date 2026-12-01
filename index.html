@@ -659,9 +659,15 @@ const WEAR=[
 ];
 const wearItem=id=>WEAR.find(w=>w.id===id);
 function randGenes(){const o={horn:-1,ear:-1,tail:-1};if(Math.random()<.6){const k=pick(['horn','ear','tail']);o[k]=Math.floor(Math.random()*PARTS[k].length)}return o} // パーツは さいだい 1こ
-// せだいで ひきつぐ パーツは「ぜんせ（いまの モフ）」と「ぜんぜんせ（ひとつ まえ）」の なかから ランダムに 1こ だけ
-function inheritGenes(){const pool=[];const add=g=>{if(!g)return;for(const k of ['horn','ear','tail'])if(g[k]>=0&&PARTS[k][g[k]])pool.push([k,g[k]])};
-  add(S.genes);add((S.ancestors||[]).at(-1)?.genes);const o={horn:-1,ear:-1,tail:-1};if(pool.length){const [k,v]=pick(pool);o[k]=v}return o}
+// みっくちゅで つづいた ちすじの ながさ（いまの モフ＝1、こども なら +1）
+function bloodDepth(){const SP=['しんでしまった','いえで','ひとりだち','もりへ'];let d=1;const A=S.ancestors||[];for(let i=A.length-1;i>=0;i--){const p=A[i]?.partner;if(p&&!SP.includes(p))d++;else break}return d}
+// せだいの パーツ：ぜんせ・ぜんぜんせ の パーツから えらぶ。かずは ちすじが つづいた せだいぶん（さいだい 3こ）
+function inheritGenes(n=1){n=Math.max(1,Math.min(3,n));const pool=[];const add=g=>{if(!g)return;for(const k of ['horn','ear','tail'])if(g[k]>=0&&PARTS[k][g[k]])pool.push([k,g[k]])};
+  add(S.genes);add((S.ancestors||[]).at(-1)?.genes);const o={horn:-1,ear:-1,tail:-1};
+  const sh=pool.sort(()=>Math.random()-.5);for(const [k,v] of sh){if(['horn','ear','tail'].filter(x=>o[x]>=0).length>=n)break;if(o[k]<0)o[k]=v}
+  // たりない ぶんは あたらしい パーツが めばえる
+  while(['horn','ear','tail'].filter(x=>o[x]>=0).length<n){const k=pick(['horn','ear','tail'].filter(x=>o[x]<0));o[k]=Math.floor(Math.random()*PARTS[k].length)}
+  return o}
 function mixGenes(a,b){const o={};for(const k of ['horn','ear','tail']){o[k]=Math.random()<.1?(Math.random()<.5?-1:Math.floor(Math.random()*5)):(Math.random()<.5?(a?.[k]??-1):(b?.[k]??-1))}return o}
 function geneName(gn){if(!gn)return 'なし';const t=['horn','ear','tail'].filter(k=>gn[k]>=0).map(k=>PARTS[k][gn[k]][1]);return t.length?t.join('・'):'なし'}
 function noteParts(){try{notePartsFirst()}catch(e){}S.partsSeen??=[];for(const k of ['horn','ear','tail'])if(S.genes?.[k]>=0){const id=PARTS[k][S.genes[k]][0];if(!S.partsSeen.includes(id))S.partsSeen.push(id)}}
@@ -1392,7 +1398,7 @@ function breed(f,preset){
     $('#evoFlash').classList.remove('go');evoBusy=false;
     menu('あたらしい いのち！',`<img class="evoImg" id="brEgg" alt=""><b style="font-size:15px">${rainbow?'🌈 ':''}${colorName({hue,rainbow})}</b> の 玉！<br>${esc(parent.name)} と ${f.n} の みっくちゅから<br>あたらしい <b>もふもふの玉</b> が うまれた！`,
      [{i:'🧶',t:'そだてはじめる',f:()=>{
-       const PS=parentSnap(f.n);S.__g=inheritGenes();
+       const PS=parentSnap(f.n);S.__g=inheritGenes(bloodDepth()+1);
        const keep={seen:S.seen,colors:S.colors,acorns:S.acorns,friends:S.friends,gen:S.gen+1,hue,rainbow,ancestors:[...S.ancestors,parent],field:S.field,yarn:S.yarn,inv:S.inv,owned:S.owned,placed:S.placed,net:S.net,released:S.released,partsSeen:S.partsSeen,wearOwned:S.wearOwned,genes:S.__g};
        if(f.id)keep.friends[f.id]=50;
        if(S.rainbow&&f.rainbow&&rainbow)keep.rr=1;
@@ -2572,7 +2578,7 @@ $('#dbgWeak').onclick=()=>{if(isEgg())return;S.weakMin=S.weakMin<120?130:S.weakM
 $('#dbgAcorn').onclick=()=>{S.acorns+=30;S.yarn+=10;save();render();toast('🌰 +30 🧶 +10')};
 $('#dbgReset').onclick=()=>{if($('#dbgReset').dataset.ok){try{localStorage.removeItem(KEY)}catch(e){}location.reload()}else{$('#dbgReset').dataset.ok=1;$('#dbgReset').textContent='🗑 もういちど おすと けす'}};
 fitTall($('#mofu'),$('#mofuBody'),[$('#lookB'),$('#look')],()=>curKey());
-window.__mofu={inheritGenes,randGenes,breed,parentSnap,farewell,farewellAsk,checkParent,checkParentLetters,eldersView,ELD,renderParent,newPet,NET,plaza,checkLogin,loginInfo,BIG,LG,decideFinal,FIELDS,TEENS,FINALS,get S(){return S},pickup,doRelease,startTutorial,cloudBackup,NET,friends,mailbox,plaza,visit,eventMenu,set S(v){S=v},checkEvolve,zukan,setFace,spawnVisitor,openGuest,setZoom,tick,render,drawMofu,familyTree,partsZukan,addW,awayDiary,awaySnap,applyPrank,diaryList,info,feed,season:evSeason,rivalList,recordRival};
+window.__mofu={bloodDepth,inheritGenes,randGenes,breed,parentSnap,farewell,farewellAsk,checkParent,checkParentLetters,eldersView,ELD,renderParent,newPet,NET,plaza,checkLogin,loginInfo,BIG,LG,decideFinal,FIELDS,TEENS,FINALS,get S(){return S},pickup,doRelease,startTutorial,cloudBackup,NET,friends,mailbox,plaza,visit,eventMenu,set S(v){S=v},checkEvolve,zukan,setFace,spawnVisitor,openGuest,setZoom,tick,render,drawMofu,familyTree,partsZukan,addW,awayDiary,awaySnap,applyPrank,diaryList,info,feed,season:evSeason,rivalList,recordRival};
 titleScreen();
 }
 
