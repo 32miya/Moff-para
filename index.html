@@ -471,7 +471,7 @@ const NET=(()=>{
       const impl=Object.keys(FIREBASE_CONFIG).length?await firebase():mock();
       api.mode=Object.keys(FIREBASE_CONFIG).length?'online':'test';
       Object.assign(api,impl);await api.init();api.ready=true;
-    }catch(e){console.warn('NET',e);api.mode='off';api.ready=false;api.err=String(e&&e.code||e)}
+    }catch(e){console.warn('NET',e);api.mode='off';api.ready=false;api.err=/claude|anthropic|usercontent/.test(location.hostname)?'Claudeの ページでは つうしん できません。GitHub Pages で ひらいてね':String(e&&e.message||e).slice(0,60)}
     return api.ready;
   };
   return api;
