@@ -179,6 +179,9 @@ body.calling #call{display:inline}
 .vtitle{position:absolute;top:calc(env(safe-area-inset-top) + 12px);left:50%;transform:translateX(-50%);background:#fff8ecee;border:3px solid #c99a63;border-radius:16px;padding:8px 16px;font-weight:800;white-space:nowrap;z-index:2}
 .vbar{position:absolute;left:0;right:0;bottom:0;padding:10px 10px calc(env(safe-area-inset-bottom) + 12px);background:linear-gradient(#7a4a26,#5b351a);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;border-radius:18px 18px 0 0;z-index:2}
 #plazaView,#eldersView{background:#cfe3b0 center/cover no-repeat}
+#prankLayer .doodle{position:absolute;width:24%;pointer-events:auto;background:none;border:none;padding:0;opacity:.85;mix-blend-mode:multiply;font:800 12px 'Klee One','Hiragino Maru Gothic ProN',sans-serif;line-height:1.15;text-align:center}
+#prankLayer .doodle svg{width:100%;display:block}
+#prankLayer .doodle b{display:block;margin-top:-2px;font-size:12px;white-space:nowrap;letter-spacing:.5px}
 #parentB{position:absolute;inset:0;pointer-events:none}
 #parentB .par{pointer-events:auto;position:absolute;left:1%;bottom:9%;width:34%;text-align:center;cursor:pointer;z-index:1;transition:left 1.6s ease-in,opacity 1.6s}
 #parentB .par.leave{left:-45%;opacity:0}
@@ -2308,15 +2311,31 @@ function prankMenu(uid,name){
 }
 function applyPrank(m,fn){
   const k=m.prank;
-  if(k==='doodle'){(S.doodles??=[]).push({id:m.id||Date.now().toString(36),by:fn,t:pick(['⭐','💗','😜','🐾','🌀','👻']),x:Math.round(rnd(10,72)),y:Math.round(rnd(28,44)),r:Math.round(rnd(-18,18))});S.doodles=S.doodles.slice(-4)}
+  if(k==='doodle'){(S.doodles??=[]).push({id:m.id||Date.now().toString(36),by:fn,t:pick(['⭐','💗','😜','🐾','🌀','👻']),sh:pick(Object.keys(DOODLE_SVG)),col:pick(['#e0457b','#3a8fd6','#f08a24','#7b5bb5','#2fa36b']),x:Math.round(rnd(6,62)),y:Math.round(rnd(14,30)),r:Math.round(rnd(-14,14))});S.doodles=S.doodles.slice(-4)}
   else if(k==='fluff'){for(let i=0;i<3;i++)if(S.fluffs.length<8)S.fluffs.push({x:rnd(10,85),y:rnd(0,14)})}
   else if(k==='box'){S.pbox={by:fn}}
   diary(`😈 ${fn} に いたずら された！（${PRANKS[k]?.n||''}）`);toast(`😈 ${fn} に ${PRANKS[k]?.n||'いたずら'} された！`);renderPranks();
 }
+// らくがき：かべに クレヨンで かいた え＋サイン。ログインして みえてから 1じかんで きえる
+const DOODLE_SHOW=60*MIN;
+const DOODLE_SVG={
+ heart:'M50 82 C10 55 12 22 34 20 C44 19 50 28 50 34 C50 28 56 19 66 20 C88 22 90 55 50 82 Z',
+ star:'M50 10 L61 38 L91 39 L67 57 L76 87 L50 70 L24 87 L33 57 L9 39 L39 38 Z',
+ smile:'M50 12 A38 38 0 1 0 50.1 12 M35 40 L35 46 M65 40 L65 46 M30 60 Q50 78 70 60',
+ spiral:'M50 50 m0 0 q6 -8 12 0 q4 14 -12 16 q-20 0 -20 -18 q2 -24 26 -24 q28 2 28 30 q-2 32 -34 32 q-36 -2 -36 -36',
+ cat:'M22 30 L30 12 L42 26 Q50 24 58 26 L70 12 L78 30 Q88 50 74 70 Q50 88 26 70 Q12 50 22 30 Z M38 46 L38 50 M62 46 L62 50 M50 56 L46 60 M50 56 L54 60',
+ sun:'M50 32 A18 18 0 1 0 50.1 32 M50 6 L50 20 M50 80 L50 94 M6 50 L20 50 M80 50 L94 50 M19 19 L29 29 M71 71 L81 81 M81 19 L71 29 M29 71 L19 81'};
+function doodleHTML(d,i){const col=d.col||'#e0457b',sh=DOODLE_SVG[d.sh]||DOODLE_SVG.heart;
+  return `<button data-dd="${i}" class="doodle" style="left:${d.x}%;top:${d.y}%;transform:rotate(${d.r}deg);color:${col}"><svg viewBox="0 0 100 100"><path d="${sh}" fill="none" stroke="${col}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="14 3 2 3"/></svg><b>${esc(d.by)}<br>さんじょう！</b></button>`}
+function tickPranks(){if(!S||!S.doodles?.length)return;const now=Date.now();let ch=false;
+  if(document.visibilityState==='visible')for(const d of S.doodles)if(!d.seenAt){d.seenAt=now;ch=true}
+  const keep=S.doodles.filter(d=>!d.seenAt||now-d.seenAt<DOODLE_SHOW);if(keep.length!==S.doodles.length){S.doodles=keep;ch=true;toast('✨ らくがきが うすれて きえたよ')}
+  if(ch){save();renderPranks()}}
 function renderPranks(){
   let L=$('#prankLayer');
   if(!L){L=document.createElement('div');L.id='prankLayer';L.style.cssText='position:absolute;inset:0;pointer-events:none;z-index:3';$('#world').appendChild(L)}
-  L.innerHTML=(S.doodles||[]).map((d,i)=>`<button data-dd="${i}" style="position:absolute;left:${d.x}%;top:${d.y}%;transform:rotate(${d.r}deg);pointer-events:auto;background:none;border:none;padding:0;font:800 15px 'Hiragino Maru Gothic ProN',sans-serif;color:#d0427a;opacity:.8;text-shadow:0 0 1px #fff"><span style="font-size:30px;display:block">${d.t}</span>${esc(d.by)}<br>さんじょう！</button>`).join('')+
+  if(document.visibilityState==='visible')for(const d of (S.doodles||[]))d.seenAt??=Date.now();
+  L.innerHTML=(S.doodles||[]).map(doodleHTML).join('')+
     (S.pbox?`<button id="pboxBtn" style="position:absolute;left:70%;bottom:31%;font-size:40px;background:none;border:none;pointer-events:auto;animation:breathe 1.2s infinite">🎁</button>`:'');
   L.querySelectorAll('[data-dd]').forEach(b=>b.onclick=e=>{e.stopPropagation();S.doodles.splice(+b.dataset.dd,1);S.yarn++;save();toast('🧽 らくがきを けしたよ（🧶+1）');renderPranks()});
   const pb=$('#pboxBtn');if(pb)pb.onclick=e=>{e.stopPropagation();const by=S.pbox.by;S.pbox=null;
@@ -2518,7 +2537,7 @@ let lastCall=null;
 function tick(){
   if(S.dead){render();return}
   checkDaycare();if(S.daycare){save();return}
-  simulate(Date.now());checkEvolve(true);checkVisitor();checkEnd();checkHint();checkParent();checkParentLetters();if(weakLv()>=2&&!S.sleeping&&Math.random()<.3)beep([1047,784,1047]);
+  simulate(Date.now());checkEvolve(true);checkVisitor();checkEnd();checkHint();checkParent();checkParentLetters();tickPranks();if(weakLv()>=2&&!S.sleeping&&Math.random()<.3)beep([1047,784,1047]);
   if(S.call&&!lastCall)beep([880,1175,880]);lastCall=S.call;
   save();render();
 }
@@ -2578,7 +2597,7 @@ $('#dbgWeak').onclick=()=>{if(isEgg())return;S.weakMin=S.weakMin<120?130:S.weakM
 $('#dbgAcorn').onclick=()=>{S.acorns+=30;S.yarn+=10;save();render();toast('🌰 +30 🧶 +10')};
 $('#dbgReset').onclick=()=>{if($('#dbgReset').dataset.ok){try{localStorage.removeItem(KEY)}catch(e){}location.reload()}else{$('#dbgReset').dataset.ok=1;$('#dbgReset').textContent='🗑 もういちど おすと けす'}};
 fitTall($('#mofu'),$('#mofuBody'),[$('#lookB'),$('#look')],()=>curKey());
-window.__mofu={bloodDepth,inheritGenes,randGenes,breed,parentSnap,farewell,farewellAsk,checkParent,checkParentLetters,eldersView,ELD,renderParent,newPet,NET,plaza,checkLogin,loginInfo,BIG,LG,decideFinal,FIELDS,TEENS,FINALS,get S(){return S},pickup,doRelease,startTutorial,cloudBackup,NET,friends,mailbox,plaza,visit,eventMenu,set S(v){S=v},checkEvolve,zukan,setFace,spawnVisitor,openGuest,setZoom,tick,render,drawMofu,familyTree,partsZukan,addW,awayDiary,awaySnap,applyPrank,diaryList,info,feed,season:evSeason,rivalList,recordRival};
+window.__mofu={applyPrank,tickPranks,renderPranks,bloodDepth,inheritGenes,randGenes,breed,parentSnap,farewell,farewellAsk,checkParent,checkParentLetters,eldersView,ELD,renderParent,newPet,NET,plaza,checkLogin,loginInfo,BIG,LG,decideFinal,FIELDS,TEENS,FINALS,get S(){return S},pickup,doRelease,startTutorial,cloudBackup,NET,friends,mailbox,plaza,visit,eventMenu,set S(v){S=v},checkEvolve,zukan,setFace,spawnVisitor,openGuest,setZoom,tick,render,drawMofu,familyTree,partsZukan,addW,awayDiary,awaySnap,applyPrank,diaryList,info,feed,season:evSeason,rivalList,recordRival};
 titleScreen();
 }
 
