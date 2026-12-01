@@ -175,7 +175,15 @@ body.calling #call{display:inline}
 .vme{position:absolute;bottom:calc(120px + 3%);left:6%;width:min(28vw,120px);filter:drop-shadow(0 3px 3px #0004)}
 .vtitle{position:absolute;top:calc(env(safe-area-inset-top) + 12px);left:50%;transform:translateX(-50%);background:#fff8ecee;border:3px solid #c99a63;border-radius:16px;padding:8px 16px;font-weight:800;white-space:nowrap;z-index:2}
 .vbar{position:absolute;left:0;right:0;bottom:0;padding:10px 10px calc(env(safe-area-inset-bottom) + 12px);background:linear-gradient(#7a4a26,#5b351a);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;border-radius:18px 18px 0 0;z-index:2}
-#plazaView{background:#cfe3b0 center/cover no-repeat}
+#plazaView,#eldersView{background:#cfe3b0 center/cover no-repeat}
+#parentB{position:absolute;inset:0;pointer-events:none}
+#parentB .par{pointer-events:auto;position:absolute;left:1%;bottom:9%;width:34%;text-align:center;cursor:pointer;z-index:1;transition:left 1.6s ease-in,opacity 1.6s}
+#parentB .par.leave{left:-45%;opacity:0}
+#parentB .parM{animation:parBob 3.2s ease-in-out infinite}
+@keyframes parBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+#parentB .par>span{display:inline-block;background:#fffa;border-radius:8px;padding:1px 6px;font-size:10px;font-weight:800}
+#parentB .parBub{position:absolute;bottom:100%;left:8px;white-space:nowrap;background:#fff;border:2px solid #c99a63;border-radius:12px;padding:3px 8px;font-size:11px;font-weight:800;opacity:0;transition:opacity .3s;pointer-events:none}
+#parentB .parBub.show{opacity:1}
 .ptxt{position:absolute;top:calc(env(safe-area-inset-top) + 64px);left:0;right:0;text-align:center;font-size:12px;font-weight:800;color:#4a2e1c}
 .pz{position:absolute;width:88px;text-align:center;cursor:pointer;animation:stroll 9s ease-in-out infinite alternate;transition:left .5s ease-out}
 .pz.hop .pzm{animation:pzHop .5s ease-out}
@@ -298,7 +306,7 @@ div.gImg{margin:8px auto 4px}
     <div id="night"></div>
   </div>
   <div id="stage">
-    <div id="decorB"></div><div id="mofuWrap"><div id="shadow"></div><div id="bubble"></div><div id="badge"></div><div id="mofuBody"><div id="lookB"></div><img id="mofu" alt="もふもふ" draggable="false"><div id="look"></div></div></div>
+    <div id="decorB"></div><div id="parentB"></div><div id="mofuWrap"><div id="shadow"></div><div id="bubble"></div><div id="badge"></div><div id="mofuBody"><div id="lookB"></div><img id="mofu" alt="もふもふ" draggable="false"><div id="look"></div></div></div>
     <div id="food"></div>
     <div id="guest" style="display:none"><span class="gname" id="gName"></span><img id="gImg" alt="" draggable="false"><span class="gtap">👆</span></div>
     <div id="decor"></div>
@@ -340,6 +348,7 @@ div.gImg{margin:8px auto 4px}
   <div id="dayView" class="ov"></div>
   <div id="tut"><div id="tutHole"></div><div id="tutCard" class="card"></div></div>
   <div id="plazaView" class="ov"></div>
+  <div id="eldersView" class="ov"></div>
   <div id="evoFlash"></div>
   <div id="dbg"><button id="dbg3h">⏩ +3じかん</button><button id="dbg1d">⏩ +1にち</button><button id="dbgColor">🎨 いろ ちがい</button><button id="dbgGuest">🦔 おきゃくさん</button><button id="dbgLove">💗 なかよし+50</button><button id="dbgSick">🦠 びょうき</button><button id="dbgCall">📢 わがまま</button><button id="dbgLife">🌲 じゅみょう</button><button id="dbgWeak">⚠️ よわらせる</button><button id="dbgAcorn">🌰 +30</button><button id="dbgReset">🗑 さいしょから</button></div>
   <div id="toast"></div>
@@ -854,7 +863,7 @@ function ending(kind){
   const life=kind==='life';
   const hue=life?Math.round(((S.hue+rnd(-20,20))%360+360)%360):randomColor();
   const rainbow=life?Math.random()<(S.rainbow?0.3:RAINBOW_RATE):Math.random()<RAINBOW_RATE;
-  if(life)addReleased(S.field);
+  if(life){addReleased(S.field);toElder(parentSnap(),'')}
   setZoom(2);
   menu(life?'たびだちの とき':'いえで…',
     life?`<img class="evoImg" id="endImg" alt=""><b>${esc(S.name)}</b> は りっぱな ${curName()} に なって、<br>もりの おくへ たびだっていった。<br><br>あとには ちいさな <b>もふもふの玉</b> が のこされていたよ。`
@@ -948,7 +957,7 @@ function render(){
   const w=$('#mofuWrap'); w.style.width=`min(${52*st.sc}vw,${230*st.sc}px)`;
   w.classList.toggle('sleep',f==='sleep'); w.classList.toggle('walk',f==='side'&&walkTimer>Date.now());
   const fat=Math.max(.85,Math.min(1.7,S.weight/ideal())); $('#mofuBody').style.transform=`scale(${1+(fat-1)*.35},${1-(fat-1)*.08})`;
-  renderRoom(); renderGuest(); renderDecor(); renderLook(wl); renderFoot(); updMail();
+  renderRoom(); renderGuest(); renderDecor(); renderParent(); renderLook(wl); renderFoot(); updMail();
   const sg=$('#stage'); sg.querySelectorAll('.fluff').forEach(e=>e.remove());
   S.fluffs.forEach((fl,i)=>{const e=document.createElement('div');e.className='fluff';e.style.left=fl.x+'%';e.style.bottom=fl.y+'%';e.onclick=ev=>{ev.stopPropagation();S.fluffs.splice(i,1);S.clean=clamp(S.clean+8);S.care++;S.yarn++;fx('🧶',ev.clientX-$('#app').getBoundingClientRect().left,ev.clientY-60);save();render()};sg.appendChild(e)});
   if(zoom===3)renderCell();
@@ -1370,12 +1379,12 @@ function breed(f,preset){
     $('#evoFlash').classList.remove('go');evoBusy=false;
     menu('あたらしい いのち！',`<img class="evoImg" id="brEgg" alt=""><b style="font-size:15px">${rainbow?'🌈 ':''}${colorName({hue,rainbow})}</b> の 玉！<br>${esc(parent.name)} と ${f.n} の みっくちゅから<br>あたらしい <b>もふもふの玉</b> が うまれた！`,
      [{i:'🧶',t:'そだてはじめる',f:()=>{
-       S.__g=mixGenes(S.genes,f.genes||randGenes());
+       const PS=parentSnap(f.n);S.__g=mixGenes(S.genes,f.genes||randGenes());
        const keep={seen:S.seen,colors:S.colors,acorns:S.acorns,friends:S.friends,gen:S.gen+1,hue,rainbow,ancestors:[...S.ancestors,parent],field:S.field,yarn:S.yarn,inv:S.inv,owned:S.owned,placed:S.placed,net:S.net,released:S.released,partsSeen:S.partsSeen,wearOwned:S.wearOwned,genes:S.__g};
        if(f.id)keep.friends[f.id]=50;
        if(S.rainbow&&f.rainbow&&rainbow)keep.rr=1;
-       S=newPet(S.name,keep);closeMenu();save();render();
-       toast(parent.name+' は もりへ たびだった…またね！');setTimeout(()=>{wobble();speak('…ころん',1500)},800);openRename(true);
+       S=newPet(S.name,keep);S.withParent=PS;closeMenu();save();render();
+       toast(parent.name+' と いっしょに そだてよう');setTimeout(()=>{wobble();speak('…ころん',1500);parentSay('よろしくね')},800);openRename(true);
      }}],'end');
     setImg($('#brEgg'),IMG.egg,hue);
   },3300);
@@ -1401,7 +1410,7 @@ function info(){
   const persLine=isEgg()?'':`<br>せいかく：<b>${PERS[S.pers].n}</b><br><small>${PERS[S.pers].d}</small>`;
   const futures=stg().k==='teen'?'<br>なれるかも：'+TEENS[S.teen].to.map(f=>S.seen.includes('f_'+f)?FINALS[f].n:'？？？').join('・'):stg().k==='child'?'<br>つぎは：わかもの（？？？）':'';
   const anc=S.ancestors.length?'<div class="anc"><b>🌳 かけい</b><br>'+S.ancestors.map(a=>`${a.gen}せだい：${esc(a.name)}（${colorName(a)}の${FINALS[a.form]?.n||'もふもふ'}）${a.partner==='しんでしまった'?'…🪦':a.partner==='いえで'?'…いえで':a.partner==='ひとりだち'?'・ひとりだち':'× '+a.partner}`).join('<br>')+'</div>':'';
-  menu(S.name+' のようす',`すがた：<b>${curName()}</b>${futures}${persLine}<br>いま：<b>${st}</b><br>だい${S.gen}せだい／${days}日め／おせわ ${Math.floor(S.care)}かい<br>🌰 ${S.acorns}　🧶 ${S.yarn}<br><small>くわしくは 🔬けのなか を みてね</small>${anc}`,[{i:'🌳',t:'かけいず',s:'ごせんぞ と パーツずかん',f:familyTree},{i:'📔',t:'るすばん えにっき',f:diaryList},{i:'📅',t:'ログインスタンプ',f:loginInfo},...(stg().k==='final'?[{i:'🌲',t:'もりに はなす',s:'えらんだ ばしょで くらしはじめる',f:releaseMenu}]:[]),{i:'👌',t:'とじる'}]);
+  menu(S.name+' のようす',`すがた：<b>${curName()}</b>${futures}${persLine}<br>いま：<b>${st}</b><br>だい${S.gen}せだい／${days}日め／おせわ ${Math.floor(S.care)}かい<br>🌰 ${S.acorns}　🧶 ${S.yarn}<br><small>くわしくは 🔬けのなか を みてね</small>${anc}`,[{i:'🌳',t:'かけいず',s:'ごせんぞ と パーツずかん',f:familyTree},{i:'📔',t:'るすばん えにっき',f:diaryList},{i:'📅',t:'ログインスタンプ',f:loginInfo},{i:'🍂',t:'おとなの もり',f:eldersView},...(stg().k==='final'?[{i:'🌲',t:'もりに はなす',s:'えらんだ ばしょで くらしはじめる',f:releaseMenu}]:[]),{i:'👌',t:'とじる'}]);
   save();
 }
 function zukan(){
@@ -1864,8 +1873,8 @@ function dedupe(list){const seen=new Set(),me=N().pid,mine=idKey3({...profile()}
     const k=pKey(p);if(seen.has(k)||(k3&&seen.has(k3)))continue;seen.add(k);if(k3)seen.add(k3);out.push(p)}return out}
 async function plaza(){
   if(!netOk())return;
-  const v=$('#plazaView');v.innerHTML='<div class="vtitle">🌳 もりの ひろば</div><div class="ptxt">よみこみちゅう…</div><div class="vbar"><button id="pzBack"><b>🏡</b>かえる</button></div>';v.classList.add('on');
-  $('#pzBack').onclick=()=>v.classList.remove('on');
+  const v=$('#plazaView');v.innerHTML='<div class="vtitle">🌳 もりの ひろば</div><div class="ptxt">よみこみちゅう…</div><div class="vbar"><button id="pzBack"><b>🏡</b>かえる</button><button id="pzElder"><b>🍂</b>おとなの もり</button></div>';v.classList.add('on');
+  $('#pzBack').onclick=()=>v.classList.remove('on');$('#pzElder').onclick=()=>{v.classList.remove('on');eldersView()};
   publishSoon(true);
   v.style.backgroundImage=`url(${IMG.bg_plaza})`;
   let list=[];try{list=dedupe((await NET.plaza()).filter(p=>p.key&&p.key!=='grave'&&!p.dead&&!N().friends[p.uid]?.dead&&Date.now()-(p.lastSeen||0)<DAY))}catch(e){}
@@ -2073,7 +2082,7 @@ function addReleased(field,why){
 }
 function doRelease(field){
   S.__g=mixGenes(S.genes,S.genes);
-  addReleased(field);
+  addReleased(field);toElder(parentSnap(),'');
   const old={name:S.name,form:S.form,key:curKey(),hue:S.hue,rainbow:!!S.rainbow,gen:S.gen,partner:'もりへ'};
   const hue=Math.round(((S.hue+rnd(-20,20))%360+360)%360), rainbow=Math.random()<(S.rainbow?0.3:RAINBOW_RATE);
   diary(`${S.name} を ${FIELDS[field].n} に はなした`);
@@ -2377,6 +2386,72 @@ function bigDecorHTML(list){return (list||[]).map(id=>{const it=shopItem(id);if(
 function loginInfo(){const L=LG(),n=L.days?((L.days-1)%7)+1:0,nb=nextBig();
   menu('📅 ログインスタンプ',`${stampHTML(L.last===new Date().toDateString()?n:n%7)}つぎの ごほうび：${nb?`<b>${esc(nb.n)}</b>`:'どんぐり 30こ'}<br><small>もらった かぐ：${L.got.length}こ</small>`,[...L.got.map(g=>{const b=BIG.find(x=>x.id===g.id);return b?{i:b.i,t:b.n,s:new Date(g.at).toLocaleDateString('ja-JP')}:null}).filter(Boolean),{i:'👌',t:'とじる'}])}
 
+/* ================= おやと こそだて・たびだち・おとなの もり ================= */
+const ELD=()=>{const n=N();n.elders??=[];n.pLetters??=[];if(!n.eldSeed){n.eldSeed=1;
+  // これまでの せだいで たびだった モフも おとなの もりに すんでいる ことに する（しんだ・いえでは のぞく）
+  for(const a of (S.ancestors||[]))if(a&&!/しんで|いえで/.test(a.partner||''))n.elders.push({name:a.name,key:a.key||(FINALS[a.form]?'f_'+a.form:'kids'),hue:a.hue,rainbow:!!a.rainbow,genes:a.genes||{},wear:{},gen:a.gen||1,leftAt:0,child:''})}
+  return n};
+function parentSnap(partner){return{name:S.name,key:curKey(),hue:S.hue,rainbow:!!S.rainbow,genes:S.genes||{},wear:{...(S.wear||{})},gen:S.gen,partner:partner||'',since:Date.now(),asked:0,later:0}}
+function toElder(P,child){ELD().elders.push({name:P.name,key:P.key,hue:P.hue,rainbow:!!P.rainbow,genes:P.genes||{},wear:P.wear||{},gen:P.gen,leftAt:Date.now(),child:child||''});if(N().elders.length>60)N().elders.shift()}
+// --- へやに いる おや ---
+let parentDrawn='';
+function renderParent(){const box=$('#parentB');if(!box)return;const P=S.withParent;
+  if(!P||S.dead){box.innerHTML='';parentDrawn='';return}
+  const sig=P.key+'|'+P.hue+'|'+JSON.stringify(P.wear);if(sig===parentDrawn)return;parentDrawn=sig;
+  box.innerHTML=`<div class="par"><div class="parBub"></div><div class="parM"></div><span>${esc(P.name)}</span></div>`;
+  drawMofu(box.querySelector('.parM'),{...P,stage:6});box.querySelector('.par').onclick=parentMenu}
+function parentSay(t){const b=document.querySelector('#parentB .parBub');if(!b)return;b.textContent=t;b.classList.add('show');clearTimeout(b._t);b._t=setTimeout(()=>b.classList.remove('show'),2600)}
+const PAR_LINES=c=>[`${c}、すくすく そだってね`,'よしよし…','いっしょに いると あったかいね',`${c} の ねがお、かわいいなあ`,'ごはん ちゃんと たべた？','きょうも いい てんき'];
+setInterval(()=>{if(S&&S.withParent&&!document.querySelector('.panel.on')&&Math.random()<.5)parentSay(isNight()?'おやすみ…いっしょに ねようね':pick(PAR_LINES(S.name)))},40000);
+function parentMenu(){const P=S.withParent;if(!P)return;const ok=S.stage>=4;
+  menu(`${esc(P.name)}（おや）`,`<div class="gImg" id="parImg"></div><small>${esc(S.name)} の そばで みまもっているよ<br>${ok?'もう たびだてる くらい おおきく なったみたい':`${esc(S.name)} が <b>こども</b> に なったら たびだつよ`}</small>`,[
+    {i:'🤲',t:'なでる',f:()=>{fx('💗');parentSay('えへへ…');S.mood=clamp(S.mood+3);save();render()}},
+    {i:'💬',t:'おはなし',f:()=>parentSay(pick(PAR_LINES(S.name)))},
+    ...(ok?[{i:'👋',t:'たびだちを みおくる',f:()=>farewellAsk()}]:[]),
+    {i:'👌',t:'とじる'}]);
+  drawMofu($('#parImg'),{...P,stage:6})}
+function checkParent(){const P=S.withParent;if(!P||S.dead||evoBusy)return;
+  if(!S.sleeping&&Math.random()<.2)S.mood=clamp(S.mood+0.5); // おやが いると すこし ごきげん
+  if(document.querySelector('.panel.on'))return;
+  if(S.stage>=5){farewell(true);return}   // わかもの に なったら かならず たびだつ
+  if(S.stage>=4&&!P.asked&&Date.now()>(P.later||0)){P.asked=1;save();farewellAsk()}}
+function farewellAsk(){const P=S.withParent;if(!P)return;
+  menu('🍃 たびだちの とき',`<div class="gImg" id="faImg"></div><b>${esc(P.name)}</b> は ${esc(S.name)} が<br>りっぱな こどもに なったのを みて<br>そろそろ <b>おとなの もり</b> へ たびだつ みたい。`,[
+    {i:'👋',t:'みおくる',f:()=>farewell(false)},
+    {i:'🤝',t:'もうすこし いっしょに',s:'わかもの に なるまで いっしょに いられるよ',f:()=>{P.asked=0;P.later=Date.now()+6*HOUR;save();parentSay('うん、もうすこし だけね')}}]);
+  drawMofu($('#faImg'),{...P,stage:6})}
+function farewell(auto){const P=S.withParent;if(!P)return;closeMenu();setZoom(2);
+  const el=document.querySelector('#parentB .par');parentSay(`${S.name}、げんきでね！`);speak('またね！',2600);
+  if(el){setTimeout(()=>{el.classList.add('leave');fx('👋')},900)}
+  setTimeout(()=>{const child=S.name;toElder(P,child);delete S.withParent;renderParent();
+    const t=new Date();t.setDate(t.getDate()+1);t.setHours(6,0,0,0);
+    ELD().pLetters.push({from:P.name,key:P.key,hue:P.hue,rainbow:!!P.rainbow,child,at:Math.max(t.getTime(),Date.now()+2*HOUR),read:0});
+    diary(`${P.name} が おとなの もりへ たびだった`);save();render();beep([784,659,523,659,784]);
+    menu('🍃 またね',`<div class="gImg" id="fwImg"></div>${auto?`${esc(child)} が わかもの に なって、もう ひとりで だいじょうぶ。<br>`:''}<b>${esc(P.name)}</b> は 「${esc(child)} を よろしくね」と<br>てを ふって <b>おとなの もり</b> へ たびだっていった。<br><br><small>🌳ひろば → 🍂おとなの もり で また あえるよ</small>`,[{i:'👋',t:'またね！'}]);
+    drawMofu($('#fwImg'),{...P,stage:6})},2600)}
+// --- おやからの てがみ ---
+function checkParentLetters(){if(!S||S.dead||document.querySelector('.panel.on'))return;const L=ELD().pLetters.find(l=>!l.read&&l.at<=Date.now());if(!L)return;
+  L.read=1;S.acorns+=5;save();render();beep([659,784,988]);
+  menu(`✉️ ${esc(L.from)} からの てがみ`,`<div class="gImg" id="ltImg"></div><div style="text-align:left;background:#fffdf3;border:2px dashed #d8b98c;border-radius:12px;padding:10px;font-size:13px;line-height:1.7">${esc(L.child)} へ<br>たびだちの ひ、みおくって くれて ありがとう。<br>いまは もりの おくの『おとなの もり』で のんびり くらして いるよ。<br>${esc(L.child)} が おおきく なるのが たのしみ。<br>さびしく なったら いつでも あいに きてね。<br><div style="text-align:right">${esc(L.from)} より</div></div><small>🌰 おこづかい どんぐり 5こ が はいっていた</small>`,[{i:'💌',t:'たいせつに しまう'}]);
+  drawMofu($('#ltImg'),{key:L.key,hue:L.hue,rainbow:L.rainbow,stage:6})}
+// --- おとなの もり ---
+let eldPage=0;
+function eldersView(){const v=$('#eldersView');eldPage=0;v.innerHTML='<div class="vtitle">🍂 おとなの もり</div><div class="ptxt"></div><div class="vbar"><button id="elBack"><b>🏡</b>かえる</button></div>';
+  v.style.backgroundImage=`url(${IMG.bg_elders||IMG.bg_plaza4})`;v.classList.add('on');$('#elBack').onclick=()=>v.classList.remove('on');drawElders()}
+function drawElders(){const v=$('#eldersView'),E=[...ELD().elders].reverse(),per=PZ_SLOTS.length,pages=Math.max(1,Math.ceil(E.length/per));
+  v.querySelectorAll('.pz').forEach(e=>e.remove());
+  v.querySelector('.ptxt').innerHTML=E.length?`たびだった モフたちが のんびり くらしているよ<br><small>${E.length}にん${pages>1?`（${eldPage+1}/${pages}）`:''}・タップで あいさつ</small>`:'まだ だれも いないみたい…<br><small>みっくちゅして そだった こどもが おおきく なると、おやが ここへ たびだつよ</small>';
+  let nb=v.querySelector('#elNext');if(pages>1&&!nb){nb=document.createElement('button');nb.id='elNext';nb.innerHTML='<b>🚶</b>もりの おくへ';v.querySelector('.vbar').appendChild(nb);nb.onclick=()=>{eldPage=(eldPage+1)%pages;drawElders()}}
+  E.slice(eldPage*per,eldPage*per+per).forEach((p,i)=>{const [lx,ty,sc]=PZ_SLOTS[i];const d=document.createElement('div');d.className='pz';d.style.left=lx+'%';d.style.top=ty+'%';d.style.width=Math.round(88*sc)+'px';d.style.zIndex=Math.round(ty);d.style.animationDelay=(-Math.random()*8)+'s';
+    d.innerHTML=`<div class="pzm"></div><span>${esc(p.name)}・${p.gen}だいめ</span>`;drawMofu(d.querySelector('.pzm'),{...p,stage:6});d.onclick=()=>elderMenu(p);v.appendChild(d)})}
+function elderMenu(p){const c=S.name,today=new Date().toDateString(),gave=p.gift===today;
+  const lines=[`${c}、げんきに してる？`,'もりの くらしは のんびりで いいよ',`いつも ${c} の こと みまもってるよ`,'たまには あそびに きてね',`${keyName(p.key)} に なるまで、たいへん だったなあ`,...(p.child&&p.child!==c?[`${p.child} の こどもが ${c} なんだね。おおきく なったなあ`]:[]),...(p.child===c?[`${c}、こんなに おおきく なって…！`]:[])];
+  menu(`${esc(p.name)}（${p.gen}だいめ）`,`<div class="gImg" id="elImg"></div>「${esc(pick(lines))}」${p.leftAt?`<br><small>${new Date(p.leftAt).toLocaleDateString('ja-JP')} に たびだった</small>`:''}`,[
+    {i:'🤲',t:'なでる',stay:true,f:()=>{fx('💗');beep([880,1047])}},
+    ...(!gave?[{i:'🎁',t:'おみやげを もらう',f:()=>{const n=rnd(2,5)|0;p.gift=today;S.acorns+=n;save();render();toast(`🌰 どんぐり ${n}こ もらったよ`)}}]:[]),
+    {i:'👌',t:'とじる'}]);
+  drawMofu($('#elImg'),{...p,stage:6})}
+
 /* ================= うろうろ ================= */
 function wander(){
   if(S.dead||S.daycare||evoBusy||inGame||S.sleeping||override)return;
@@ -2405,7 +2480,7 @@ let lastCall=null;
 function tick(){
   if(S.dead){render();return}
   checkDaycare();if(S.daycare){save();return}
-  simulate(Date.now());checkEvolve(true);checkVisitor();checkEnd();checkHint();if(weakLv()>=2&&!S.sleeping&&Math.random()<.3)beep([1047,784,1047]);
+  simulate(Date.now());checkEvolve(true);checkVisitor();checkEnd();checkHint();checkParent();checkParentLetters();if(weakLv()>=2&&!S.sleeping&&Math.random()<.3)beep([1047,784,1047]);
   if(S.call&&!lastCall)beep([880,1175,880]);lastCall=S.call;
   save();render();
 }
@@ -2465,7 +2540,7 @@ $('#dbgWeak').onclick=()=>{if(isEgg())return;S.weakMin=S.weakMin<120?130:S.weakM
 $('#dbgAcorn').onclick=()=>{S.acorns+=30;S.yarn+=10;save();render();toast('🌰 +30 🧶 +10')};
 $('#dbgReset').onclick=()=>{if($('#dbgReset').dataset.ok){try{localStorage.removeItem(KEY)}catch(e){}location.reload()}else{$('#dbgReset').dataset.ok=1;$('#dbgReset').textContent='🗑 もういちど おすと けす'}};
 fitTall($('#mofu'),$('#mofuBody'),[$('#lookB'),$('#look')],()=>curKey());
-window.__mofu={newPet,NET,plaza,checkLogin,loginInfo,BIG,LG,decideFinal,FIELDS,TEENS,FINALS,get S(){return S},pickup,doRelease,startTutorial,cloudBackup,NET,friends,mailbox,plaza,visit,eventMenu,set S(v){S=v},checkEvolve,zukan,setFace,spawnVisitor,openGuest,setZoom,tick,render,drawMofu,familyTree,partsZukan,addW,awayDiary,awaySnap,applyPrank,diaryList,info,feed,season:evSeason,rivalList,recordRival};
+window.__mofu={breed,parentSnap,farewell,farewellAsk,checkParent,checkParentLetters,eldersView,ELD,renderParent,newPet,NET,plaza,checkLogin,loginInfo,BIG,LG,decideFinal,FIELDS,TEENS,FINALS,get S(){return S},pickup,doRelease,startTutorial,cloudBackup,NET,friends,mailbox,plaza,visit,eventMenu,set S(v){S=v},checkEvolve,zukan,setFace,spawnVisitor,openGuest,setZoom,tick,render,drawMofu,familyTree,partsZukan,addW,awayDiary,awaySnap,applyPrank,diaryList,info,feed,season:evSeason,rivalList,recordRival};
 titleScreen();
 }
 
