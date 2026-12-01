@@ -32,11 +32,12 @@ body.lightsoff #dark{opacity:1}
 #stage{position:absolute;left:0;right:0;bottom:150px;height:44%;z-index:3}
 #mofuWrap{position:absolute;bottom:4%;left:50%;width:min(52vw,230px);transform:translateX(-50%);transition:left 2.2s ease-in-out}
 #shadow{position:absolute;bottom:-4px;left:12%;width:76%;height:16px;background:radial-gradient(#3a241466,transparent 70%);border-radius:50%}
-#mofu{width:100%;display:block;transform-origin:50% 100%;animation:breathe 2.6s ease-in-out infinite;cursor:pointer;filter:drop-shadow(0 2px 2px #0002)}
+#mofu{width:100%;display:block;transform-origin:50% 100%;cursor:pointer;filter:drop-shadow(0 2px 2px #0002)}
+#mofuAnim{position:relative;transform-origin:50% 100%;animation:breathe 2.6s ease-in-out infinite}
 #mofu.flip{transform:scaleX(-1)}
-#mofuWrap.walk #mofu{animation:hop .45s ease-in-out infinite}
-#mofuWrap.jump #mofu{animation:jump .6s ease-out 3}
-#mofuWrap.sleep #mofu{animation:breathe 4.5s ease-in-out infinite}
+#mofuWrap.walk #mofuAnim{animation:hop .45s ease-in-out infinite}
+#mofuWrap.jump #mofuAnim{animation:jump .6s ease-out 3}
+#mofuWrap.sleep #mofuAnim{animation:breathe 4.5s ease-in-out infinite}
 @keyframes breathe{0%,100%{scale:1 1}50%{scale:1.035 .965}}
 @keyframes hop{0%,100%{translate:0 0}50%{translate:0 -10px}}
 @keyframes jump{0%,100%{translate:0 0;scale:1 1}15%{scale:1.1 .88}45%{translate:0 -70px;scale:.95 1.06}80%{translate:0 0;scale:1.08 .92}}
@@ -65,7 +66,7 @@ button.soon{opacity:.55}
 .panel{position:absolute;inset:0;z-index:10;display:none;align-items:center;justify-content:center;background:#0008;padding:20px}
 .panel.on{display:flex}
 .card{background:#fff8ec;border:4px solid #c99a63;border-radius:22px;padding:18px;width:100%;max-width:340px;text-align:center;box-shadow:0 8px 20px #0006}
-.panel>.card{max-height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;box-sizing:border-box}
+.panel>.card{max-height:100%;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;box-sizing:border-box}
 .panel>.card::-webkit-scrollbar{width:5px}.panel>.card::-webkit-scrollbar-thumb{background:#c99a63;border-radius:3px}
 .card h2{font-size:18px;margin-bottom:10px}
 .card p{font-size:13px;line-height:1.6;margin-bottom:10px}
@@ -82,13 +83,13 @@ input{font:inherit;font-size:18px;font-weight:800;width:100%;padding:10px;border
 
 #badge{position:absolute;top:2%;right:4%;font-size:30px;z-index:2;pointer-events:none;animation:pop .35s ease-out;filter:drop-shadow(0 2px 2px #0004)}
 #mofuWrap.sleep #mofu.noface{filter:brightness(.85) drop-shadow(0 2px 2px #0002)}
-#mofuWrap.wobble #mofu{animation:wobble .5s ease-in-out 3}
+#mofuWrap.wobble #mofuAnim{animation:wobble .5s ease-in-out 3}
 @keyframes wobble{0%,100%{rotate:0deg}25%{rotate:-9deg}75%{rotate:9deg}}
 #mofuWrap{transition:left 2.2s ease-in-out,width .8s}
 #evoFlash{position:absolute;inset:0;z-index:15;background:#fff;opacity:0;pointer-events:none}
 #evoFlash.go{animation:flash 2.4s ease-in-out}
 @keyframes flash{0%{opacity:0}15%{opacity:.9}25%{opacity:.1}38%{opacity:.95}50%{opacity:.2}62%{opacity:1}85%{opacity:1}100%{opacity:0}}
-#mofuWrap.evo #mofu{animation:evoShake .12s linear 16}
+#mofuWrap.evo #mofuAnim{animation:evoShake .12s linear 16}
 @keyframes evoShake{0%,100%{translate:-4px 0}50%{translate:4px 0}}
 .zk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;max-height:52vh;overflow-y:auto;margin-bottom:10px}
 .zk div{background:#fff;border:2px solid #e2c9a6;border-radius:12px;padding:4px 2px;font-size:9px;font-weight:800;line-height:1.2}
@@ -198,7 +199,7 @@ body.calling #call{display:inline}
 .pzme span{background:#ffe9a8}.pzfr span{background:#ffe0ef}
 @keyframes stroll{0%{translate:-30px 0}50%{translate:20px -8px}100%{translate:40px 4px}}
 #foot .ft{position:absolute;bottom:1%;font-size:24px;z-index:4;cursor:pointer;animation:pop .4s ease-out,hop 1.2s ease-in-out infinite;opacity:.85}
-#mofuWrap.hint #mofu{animation:breathe 2.6s ease-in-out infinite,glowHint 1.6s ease-in-out infinite}
+#mofuWrap.hint #mofu{animation:glowHint 1.6s ease-in-out infinite}
 @keyframes glowHint{50%{filter:drop-shadow(0 0 14px #fff6a8) drop-shadow(0 0 4px #ffe066)}}
 @keyframes ghostUp{50%{transform:translateY(-14px)}}
 .zkh{grid-column:1/-1;text-align:left;font-size:11px;font-weight:800;margin:4px 0 0;color:#7b5bb5}
@@ -229,6 +230,13 @@ div.gImg{margin:8px auto 4px}
 #toast.show{opacity:1}
 
 .ftWrap{display:flex;flex-direction:column;align-items:center;gap:0;max-height:56vh;overflow:auto;padding:4px 0}
+.ftScroll{max-height:56vh;max-width:100%;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;border:2px solid #ead7bb;border-radius:12px;background:#fffaf0;padding:10px;margin-bottom:6px;overscroll-behavior:contain}
+.ftGrid{display:grid;gap:30px 30px;width:max-content;align-items:start}
+.ftC{position:relative;background:#fff;border:2px solid #e2c9a6;border-radius:12px;padding:6px 8px;text-align:center;min-width:96px}
+.ftC.now{border-color:#7b5bb5;background:#f4efff}
+.ftC.side::after{content:'→';position:absolute;right:-26px;top:40%;font-size:20px;font-weight:900;color:#c99a63}
+.ftC.down::after{content:'⬇';position:absolute;left:28px;bottom:-28px;font-size:18px;color:#d0427a}
+.ftG{font-size:10px;font-weight:800;color:#8a5a33}
 .ftRow{display:flex;align-items:center;gap:8px;background:#fff;border:2px solid #e2c9a6;border-radius:12px;padding:6px 10px}
 .ftRow.now{border-color:#7b5bb5;background:#f4efff}
 .ftGen{font-size:11px;font-weight:800;color:#8a5a33;writing-mode:vertical-rl}
@@ -308,7 +316,7 @@ div.gImg{margin:8px auto 4px}
     <div id="night"></div>
   </div>
   <div id="stage">
-    <div id="decorB"></div><div id="parentB"></div><div id="mofuWrap"><div id="shadow"></div><div id="bubble"></div><div id="badge"></div><div id="mofuBody"><div id="lookB"></div><img id="mofu" alt="もふもふ" draggable="false"><div id="look"></div></div></div>
+    <div id="decorB"></div><div id="parentB"></div><div id="mofuWrap"><div id="shadow"></div><div id="bubble"></div><div id="badge"></div><div id="mofuBody"><div id="mofuAnim"><div id="lookB"></div><img id="mofu" alt="もふもふ" draggable="false"><div id="look"></div></div></div></div>
     <div id="food"></div>
     <div id="guest" style="display:none"><span class="gname" id="gName"></span><img id="gImg" alt="" draggable="false"><span class="gtap">👆</span></div>
     <div id="decor"></div>
@@ -2250,15 +2258,25 @@ function notePartsFirst(){
   for(const k of ['horn','ear','tail'])if(S.genes?.[k]>=0){const id=PARTS[k][S.genes[k]][0];if(!pf[id])pf[id]={gen:S.gen,name:S.name}}
 }
 function familyTree(){
-  const A=S.ancestors||[];
-  const tag=a=>a.partner==='しんでしまった'?'🪦':a.partner==='いえで'?'🧳 いえで':a.partner==='ひとりだち'?'🌄 ひとりだち':a.partner==='もりへ'?'🌲 もりへ':'🧶 みっくちゅ';
-  const rows=A.map((a,i)=>`<div class="ftRow"><div class="ftGen">${a.gen}せだい</div><div class="ftPair"><div class="ftM"><div class="ftImg" data-a="${i}"></div><small>${esc(a.name)}</small></div>${a.pKey||a.pHue!=null&&a.partner&&!['しんでしまった','いえで','ひとりだち','もりへ'].includes(a.partner)?`<b class="ftX">×</b><div class="ftM"><div class="ftImg" data-p="${i}"></div><small>${esc(a.partner)}</small></div>`:`<span class="ftTag">${tag(a)}</span>`}</div></div><div class="ftLine">│</div>`).join('');
-  menu('🌳 かけいず',`<div class="ftWrap">${rows}<div class="ftRow now"><div class="ftGen">${S.gen}せだい</div><div class="ftPair"><div class="ftM"><div class="ftImg" id="ftNow"></div><small>${esc(S.name)}（いま）</small></div></div></div></div>${A.length?'':'<small>みっくちゅを すると かけいずが のびていくよ</small>'}`,
+  const A=S.ancestors||[],SP=['しんでしまった','いえで','ひとりだち','もりへ'];
+  const isMix=a=>!!a.partner&&!SP.includes(a.partner);
+  const tag=a=>a.partner==='しんでしまった'?'🪦 おほしさまに':a.partner==='いえで'?'🧳 いえで':a.partner==='ひとりだち'?'🌄 ひとりだち':a.partner==='もりへ'?'🌲 もりへ':'🧶 みっくちゅ';
+  // みっくちゅ → こどもは したの だんへ ／ それいがい → おなじ だんの みぎへ
+  let r=0,c=0,maxC=0;const cells=[];
+  A.forEach((a,i)=>{cells.push({a,i,r,c,kind:isMix(a)?'down':'side'});if(isMix(a))r++;else c++;maxC=Math.max(maxC,c)});
+  cells.push({now:true,r,c});maxC=Math.max(maxC,c);
+  const html=cells.map(x=>{const pos=`grid-row:${x.r+1};grid-column:${x.c+1}`;
+    if(x.now)return `<div class="ftC now" style="${pos}"><div class="ftPair"><div class="ftM"><div class="ftImg" id="ftNow"></div><small>${esc(S.name)}</small></div></div><div class="ftTag">⭐ いま</div><div class="ftG">${S.gen}だいめ</div></div>`;
+    const a=x.a,i=x.i;
+    return `<div class="ftC ${x.kind}" style="${pos}"><div class="ftPair"><div class="ftM"><div class="ftImg" data-a="${i}"></div><small>${esc(a.name)}</small></div>${x.kind==='down'?`<b class="ftX">×</b><div class="ftM"><div class="ftImg" data-p="${i}"></div><small>${esc(a.partner)}</small></div>`:''}</div><div class="ftTag">${tag(a)}</div><div class="ftG">${a.gen}だいめ</div></div>`}).join('');
+  const rows=r+1;
+  menu('🌳 かけいず',`<div class="ftScroll"><div class="ftGrid" style="grid-template-columns:repeat(${maxC+1},max-content);grid-template-rows:repeat(${rows},auto)">${html}</div></div><small>→ は つぎの モフへ（こどもでは ない）、⬇ は みっくちゅで うまれた こども</small>${A.length?'':'<br><small>みっくちゅを すると かけいずが したへ のびていくよ</small>'}`,
     [{i:'🧬',t:'ごせんぞの パーツずかん',f:partsZukan},{i:'👌',t:'とじる'}]);
-  const look=a=>({key:a.key||(a.form?'f_'+a.form:'kids'),hue:a.hue||0,rainbow:a.rainbow,genes:a.genes,stage:6});
-  document.querySelectorAll('#menuText [data-a]').forEach(e=>drawMofu(e,look(A[+e.dataset.a])));
-  document.querySelectorAll('#menuText [data-p]').forEach(e=>{const a=A[+e.dataset.p];drawMofu(e,{key:a.pKey||'f_angel',hue:a.pHue||0,rainbow:a.pRainbow,genes:a.pGenes,stage:6})});
+  const look=a=>({key:a.key||(FINALS[a.form]?'f_'+a.form:'kids'),hue:a.hue||0,rainbow:a.rainbow,genes:a.genes,stage:6});
+  document.querySelectorAll('#menuText [data-a]').forEach(el=>drawMofu(el,look(A[+el.dataset.a])));
+  document.querySelectorAll('#menuText [data-p]').forEach(el=>{const a=A[+el.dataset.p];drawMofu(el,{key:a.pKey||'f_angel',hue:a.pHue||0,rainbow:a.pRainbow,genes:a.pGenes,stage:6})});
   drawMofu($('#ftNow'),{...myRecordLook(),stage:S.stage});
+  const sc=document.querySelector('#menuText .ftScroll'),nw=$('#ftNow');if(sc&&nw)setTimeout(()=>{const c=nw.closest('.ftC'),sr=sc.getBoundingClientRect(),cr=c.getBoundingClientRect();sc.scrollLeft+=cr.left-sr.left-(sc.clientWidth-cr.width)/2;sc.scrollTop+=cr.top-sr.top-(sc.clientHeight-cr.height)/2},80);
 }
 function partsZukan(){
   notePartsFirst();const pf=N().partsFirst||{};const seen=S.partsSeen||[];
