@@ -182,6 +182,9 @@ body.calling #call{display:inline}
 @keyframes pzHop{0%{transform:translateY(0) scale(1,1)}15%{transform:translateY(0) scale(1.1,.85)}50%{transform:translateY(-38px) scale(.95,1.08)}85%{transform:translateY(0) scale(1.08,.9)}100%{transform:translateY(0) scale(1,1)}}
 .pz .base{filter:drop-shadow(0 3px 2px #0004)}
 .pz span{display:inline-block;background:#fffa;border-radius:8px;padding:1px 6px;font-size:10px;font-weight:800;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:top}
+.pzFade{position:absolute;inset:0;background:#fffdf4;opacity:0;pointer-events:none;transition:opacity .5s;z-index:200}.pzFade.on{opacity:1}
+.pz.walk .pzm{animation:pzWalk .35s ease-in-out infinite}
+@keyframes pzWalk{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-6px) rotate(4deg)}}
 .pzme span{background:#ffe9a8}.pzfr span{background:#ffe0ef}
 @keyframes stroll{0%{translate:-30px 0}50%{translate:20px -8px}100%{translate:40px 4px}}
 #foot .ft{position:absolute;bottom:1%;font-size:24px;z-index:4;cursor:pointer;animation:pop .4s ease-out,hop 1.2s ease-in-out infinite;opacity:.85}
@@ -1852,10 +1855,10 @@ function runNetGame(id,r){
 
 /* ---------- ひろば ---------- */
 const pKey=p=>p.pid||('n:'+(p.name||'')+'|'+(p.key||'')+'|'+(p.hue||0));
-const idKey3=p=>'n:'+(p.name||'')+'|'+(p.key||'')+'|'+(p.hue||0);
+const DEF_NAME='もふもふ';const idKey3=p=>{const n=ngClean(p.name||'').trim();return n&&n!==DEF_NAME?'n:'+n:null};
 function dedupe(list){const seen=new Set(),me=N().pid,mine=idKey3({...profile()}),out=[];
-  for(const p of [...list].sort((a,b)=>(b.lastSeen||0)-(a.lastSeen||0))){if(p.uid===NET.uid||(me&&p.pid===me)||idKey3(p)===mine)continue;
-    const k=pKey(p),k3=idKey3(p);if(seen.has(k)||seen.has(k3))continue;seen.add(k);seen.add(k3);out.push(p)}return out}
+  for(const p of [...list].sort((a,b)=>(b.lastSeen||0)-(a.lastSeen||0))){const k3=idKey3(p);if(p.uid===NET.uid||(me&&p.pid===me)||(k3&&k3===mine))continue;
+    const k=pKey(p);if(seen.has(k)||(k3&&seen.has(k3)))continue;seen.add(k);if(k3)seen.add(k3);out.push(p)}return out}
 async function plaza(){
   if(!netOk())return;
   const v=$('#plazaView');v.innerHTML='<div class="vtitle">🌳 もりの ひろば</div><div class="ptxt">よみこみちゅう…</div><div class="vbar"><button id="pzBack"><b>🏡</b>かえる</button></div>';v.classList.add('on');
@@ -1868,16 +1871,26 @@ async function plaza(){
 }
 let plazaList=[],plazaPage=0;const isFr=p=>p&&!p.me&&N().friends[p.uid]?1:0;
 // ひろばの ばしょ：おく（ちいさく）→ てまえ（おおきく）。かさならない ように わくを きめておく
+const PZ_AREA=['もりの ひろば','いずみの ひろば','おはなの ひろば','こもれびの ひろば','どんぐりの ひろば'];
+let pzMoving=false;
+function goNextPlaza(){if(pzMoving)return;pzMoving=true;const v=$('#plazaView'),me=v.querySelector('.pzme'),per=PZ_SLOTS.length;
+  const next=(plazaPage+1)%Math.max(1,Math.ceil(plazaList.length/per));
+  if(me){me.style.transition='left 1s ease-in';me.style.animation='none';me.style.left='112%';me.classList.add('walk')}
+  toast(`${esc(S.name)} は ${PZ_AREA[next%PZ_AREA.length]} へ あるいていった…`);
+  let f=v.querySelector('.pzFade');if(!f){f=document.createElement('div');f.className='pzFade';v.appendChild(f)}
+  setTimeout(()=>f.classList.add('on'),700);
+  setTimeout(()=>{plazaPage=next;drawPlaza(true);f.classList.remove('on');setTimeout(()=>{pzMoving=false},900)},1300)}
 const PZ_SLOTS=[[8,44,.68],[40,43,.68],[71,44,.68],[1,55,.84],[27,56,.84],[52,55,.84],[76,56,.84],[5,69,1],[73,69,1]];
-function drawPlaza(){
+function drawPlaza(enter){
   const v=$('#plazaView');v.querySelectorAll('.pz').forEach(e=>e.remove());const list=plazaList,per=PZ_SLOTS.length,pages=Math.max(1,Math.ceil(list.length/per));
   const shown=list.slice(plazaPage*per,plazaPage*per+per);
   v.querySelector('.ptxt').innerHTML=list.length?`いま ひろばに <b>${list.length+(S.dead?0:1)}にん</b>${pages>1?`（${plazaPage+1}/${pages}）`:''}<br><small>タップで ぴょん！ もういちど タップで プロフィール</small>`:'いまは ほかに だれも いないみたい…';
-  let nb=v.querySelector('#pzNext');if(pages>1&&!nb){nb=document.createElement('button');nb.id='pzNext';nb.innerHTML='<b>🔄</b>ほかの みんな';v.querySelector('.vbar').appendChild(nb);nb.onclick=()=>{plazaPage=(plazaPage+1)%Math.ceil(plazaList.length/per);drawPlaza()}}
+  v.querySelector('.vtitle').textContent='🌳 '+PZ_AREA[plazaPage%PZ_AREA.length];
+  let nb=v.querySelector('#pzNext');if(pages>1&&!nb){nb=document.createElement('button');nb.id='pzNext';nb.innerHTML='<b>🚶</b>となりの ひろばへ';v.querySelector('.vbar').appendChild(nb);nb.onclick=goNextPlaza}
   const me={...profile(),uid:NET.uid,me:true};
   const items=[...(S.dead?[]:[[me,[40,70,1]]]),...shown.map((p,i)=>[p,PZ_SLOTS[i]])];
   items.forEach(([p,[lx,ty,sc]])=>{const d=document.createElement('div');d.className='pz';d.style.left=lx+'%';d.style.top=ty+'%';d.style.width=Math.round(88*sc)+'px';d.style.zIndex=Math.round(ty);d.style.animationDelay=(-Math.random()*8)+'s';
-    if(p.me)d.classList.add('pzme');if(isFr(p))d.classList.add('pzfr');
+    if(p.me){d.classList.add('pzme');if(enter){d.style.left='-30%';d.style.animation='none';d.classList.add('walk');requestAnimationFrame(()=>requestAnimationFrame(()=>{d.style.transition='left 1.1s ease-out';d.style.left=lx+'%';setTimeout(()=>{d.classList.remove('walk');d.style.animation='';d.style.transition=''},1150)}))}}if(isFr(p))d.classList.add('pzfr');
     d.innerHTML=`<div class="pzm"></div><span>${isFr(p)?'💛':''}${esc(ngClean(p.name))}${p.me?'（あなた）':''}</span>`;drawMofu(d.querySelector('.pzm'),p);
     let last=0;d.onclick=()=>{const now=Date.now();if(now-last<2500){last=0;p.me?myPlazaCard():plazaCard(p);return}last=now;
       const cur=parseFloat(d.style.left);let dir=Math.random()<.5?-1:1;if(cur<14)dir=1;if(cur>66)dir=-1;
