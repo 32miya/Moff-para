@@ -686,7 +686,10 @@ function migrate(s){
   const st=s.stats||{};s.stats={neglect:0,night:0,play:0,pet:0,snack:0,info:0,feed:0,bath:0,miss:0,games:0,...st};
   return s;
 }
-function newPet(name,o={}){const n=Date.now();const inh=S&&Math.random()<.4?S.pers:null;const r=migrate({hue:randomColor(),rainbow:Math.random()<RAINBOW_RATE,...o,name,born:n,last:n,hunger:80,mood:80,clean:100,energy:90,lights:true,sleeping:false,care:0,fluffs:[],acorns:o.acorns??0,snacks:0,snackDay:'',stage:0,form:null,seen:o.seen??['egg'],weight:5,visitor:null,lastVisit:n,disc:0,sick:0,call:null,lifeEnd:null,stats:null,ver:2,child:null,teen:null,mark:null,weakMin:0,pers:null,known:{},digest:[],persRolled:0});if(inh)r.pers=inh;return r}
+function newPet(name,o={}){const n=Date.now();
+  // せだいが かわったら、ほかの モフとの ハートは 0 に もどす（ともだちの つながりは のこす）
+  if(o&&o.gen>1){if(o.friends)for(const k in o.friends)o.friends[k]=0;if(o.net?.friends)for(const k in o.net.friends)if(o.net.friends[k])o.net.friends[k].love=0}
+const inh=S&&Math.random()<.4?S.pers:null;const r=migrate({hue:randomColor(),rainbow:Math.random()<RAINBOW_RATE,...o,name,born:n,last:n,hunger:80,mood:80,clean:100,energy:90,lights:true,sleeping:false,care:0,fluffs:[],acorns:o.acorns??0,snacks:0,snackDay:'',stage:0,form:null,seen:o.seen??['egg'],weight:5,visitor:null,lastVisit:n,disc:0,sick:0,call:null,lifeEnd:null,stats:null,ver:2,child:null,teen:null,mark:null,weakMin:0,pers:null,known:{},digest:[],persRolled:0});if(inh)r.pers=inh;return r}
 
 const clamp=v=>Math.max(0,Math.min(100,v));
 const isNight=(d=new Date())=>{const r=rhy(),h=d.getHours();return r.b<r.w?(h>=r.b&&h<r.w):(h>=r.b||h<r.w)};
@@ -2462,7 +2465,7 @@ $('#dbgWeak').onclick=()=>{if(isEgg())return;S.weakMin=S.weakMin<120?130:S.weakM
 $('#dbgAcorn').onclick=()=>{S.acorns+=30;S.yarn+=10;save();render();toast('🌰 +30 🧶 +10')};
 $('#dbgReset').onclick=()=>{if($('#dbgReset').dataset.ok){try{localStorage.removeItem(KEY)}catch(e){}location.reload()}else{$('#dbgReset').dataset.ok=1;$('#dbgReset').textContent='🗑 もういちど おすと けす'}};
 fitTall($('#mofu'),$('#mofuBody'),[$('#lookB'),$('#look')],()=>curKey());
-window.__mofu={NET,plaza,checkLogin,loginInfo,BIG,LG,decideFinal,FIELDS,TEENS,FINALS,get S(){return S},pickup,doRelease,startTutorial,cloudBackup,NET,friends,mailbox,plaza,visit,eventMenu,set S(v){S=v},checkEvolve,zukan,setFace,spawnVisitor,openGuest,setZoom,tick,render,drawMofu,familyTree,partsZukan,addW,awayDiary,awaySnap,applyPrank,diaryList,info,feed,season:evSeason,rivalList,recordRival};
+window.__mofu={newPet,NET,plaza,checkLogin,loginInfo,BIG,LG,decideFinal,FIELDS,TEENS,FINALS,get S(){return S},pickup,doRelease,startTutorial,cloudBackup,NET,friends,mailbox,plaza,visit,eventMenu,set S(v){S=v},checkEvolve,zukan,setFace,spawnVisitor,openGuest,setZoom,tick,render,drawMofu,familyTree,partsZukan,addW,awayDiary,awaySnap,applyPrank,diaryList,info,feed,season:evSeason,rivalList,recordRival};
 titleScreen();
 }
 
