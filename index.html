@@ -658,7 +658,10 @@ const WEAR=[
  {id:'w_turtle', s:'back',n:'こうらリュック',p:15,css:'top:22%;width:54%;margin-left:-36%'},
 ];
 const wearItem=id=>WEAR.find(w=>w.id===id);
-function randGenes(){const r=a=>Math.random()<.45?Math.floor(Math.random()*a.length):-1;return{horn:r(PARTS.horn),ear:r(PARTS.ear),tail:r(PARTS.tail)}}
+function randGenes(){const o={horn:-1,ear:-1,tail:-1};if(Math.random()<.6){const k=pick(['horn','ear','tail']);o[k]=Math.floor(Math.random()*PARTS[k].length)}return o} // パーツは さいだい 1こ
+// せだいで ひきつぐ パーツは「ぜんせ（いまの モフ）」と「ぜんぜんせ（ひとつ まえ）」の なかから ランダムに 1こ だけ
+function inheritGenes(){const pool=[];const add=g=>{if(!g)return;for(const k of ['horn','ear','tail'])if(g[k]>=0&&PARTS[k][g[k]])pool.push([k,g[k]])};
+  add(S.genes);add((S.ancestors||[]).at(-1)?.genes);const o={horn:-1,ear:-1,tail:-1};if(pool.length){const [k,v]=pick(pool);o[k]=v}return o}
 function mixGenes(a,b){const o={};for(const k of ['horn','ear','tail']){o[k]=Math.random()<.1?(Math.random()<.5?-1:Math.floor(Math.random()*5)):(Math.random()<.5?(a?.[k]??-1):(b?.[k]??-1))}return o}
 function geneName(gn){if(!gn)return 'なし';const t=['horn','ear','tail'].filter(k=>gn[k]>=0).map(k=>PARTS[k][gn[k]][1]);return t.length?t.join('・'):'なし'}
 function noteParts(){try{notePartsFirst()}catch(e){}S.partsSeen??=[];for(const k of ['horn','ear','tail'])if(S.genes?.[k]>=0){const id=PARTS[k][S.genes[k]][0];if(!S.partsSeen.includes(id))S.partsSeen.push(id)}}
@@ -868,8 +871,8 @@ function checkEnd(){
   if(S.lifeEnd&&Date.now()>=S.lifeEnd)ending('life');
 }
 function ending(kind){
-  S.__g=kind==='life'?mixGenes(S.genes,S.genes):randGenes();
-  const old={name:S.name,form:S.form,hue:S.hue,rainbow:!!S.rainbow,gen:S.gen,partner:kind==='life'?'ひとりだち':'いえで'};
+  S.__g=kind==='life'?inheritGenes():randGenes();
+  const old={name:S.name,form:S.form,genes:S.genes,hue:S.hue,rainbow:!!S.rainbow,gen:S.gen,partner:kind==='life'?'ひとりだち':'いえで'};
   const life=kind==='life';
   const hue=life?Math.round(((S.hue+rnd(-20,20))%360+360)%360):randomColor();
   const rainbow=life?Math.random()<(S.rainbow?0.3:RAINBOW_RATE):Math.random()<RAINBOW_RATE;
@@ -887,7 +890,7 @@ function ending(kind){
 
 function death(){
   S.__g=randGenes();
-  const old={name:S.name,form:S.form,key:curKey(),hue:S.hue,rainbow:!!S.rainbow,gen:S.gen,partner:'しんでしまった'};
+  const old={name:S.name,form:S.form,genes:S.genes,key:curKey(),hue:S.hue,rainbow:!!S.rainbow,gen:S.gen,partner:'しんでしまった'};
   S.dead={old,sick:!!S.sick,days:Math.floor((Date.now()-S.born)/DAY)};save();
   try{notifyDeath()}catch(e){console.warn(e)}
   try{publishSoon(true)}catch(e){}
@@ -1389,7 +1392,7 @@ function breed(f,preset){
     $('#evoFlash').classList.remove('go');evoBusy=false;
     menu('あたらしい いのち！',`<img class="evoImg" id="brEgg" alt=""><b style="font-size:15px">${rainbow?'🌈 ':''}${colorName({hue,rainbow})}</b> の 玉！<br>${esc(parent.name)} と ${f.n} の みっくちゅから<br>あたらしい <b>もふもふの玉</b> が うまれた！`,
      [{i:'🧶',t:'そだてはじめる',f:()=>{
-       const PS=parentSnap(f.n);S.__g=mixGenes(S.genes,f.genes||randGenes());
+       const PS=parentSnap(f.n);S.__g=inheritGenes();
        const keep={seen:S.seen,colors:S.colors,acorns:S.acorns,friends:S.friends,gen:S.gen+1,hue,rainbow,ancestors:[...S.ancestors,parent],field:S.field,yarn:S.yarn,inv:S.inv,owned:S.owned,placed:S.placed,net:S.net,released:S.released,partsSeen:S.partsSeen,wearOwned:S.wearOwned,genes:S.__g};
        if(f.id)keep.friends[f.id]=50;
        if(S.rainbow&&f.rainbow&&rainbow)keep.rr=1;
@@ -2091,9 +2094,9 @@ function addReleased(field,why){
   if(S.released.length>REL_MAX)S.released.shift();
 }
 function doRelease(field){
-  S.__g=mixGenes(S.genes,S.genes);
+  S.__g=inheritGenes();
   addReleased(field);toElder(parentSnap(),'');
-  const old={name:S.name,form:S.form,key:curKey(),hue:S.hue,rainbow:!!S.rainbow,gen:S.gen,partner:'もりへ'};
+  const old={name:S.name,form:S.form,genes:S.genes,key:curKey(),hue:S.hue,rainbow:!!S.rainbow,gen:S.gen,partner:'もりへ'};
   const hue=Math.round(((S.hue+rnd(-20,20))%360+360)%360), rainbow=Math.random()<(S.rainbow?0.3:RAINBOW_RATE);
   diary(`${S.name} を ${FIELDS[field].n} に はなした`);
   const keep={seen:S.seen,colors:S.colors,acorns:S.acorns,friends:S.friends,gen:S.gen+1,hue,rainbow,ancestors:[...S.ancestors,old],field:S.field,yarn:S.yarn,inv:S.inv,owned:S.owned,placed:S.placed,net:S.net,released:S.released};
@@ -2569,7 +2572,7 @@ $('#dbgWeak').onclick=()=>{if(isEgg())return;S.weakMin=S.weakMin<120?130:S.weakM
 $('#dbgAcorn').onclick=()=>{S.acorns+=30;S.yarn+=10;save();render();toast('🌰 +30 🧶 +10')};
 $('#dbgReset').onclick=()=>{if($('#dbgReset').dataset.ok){try{localStorage.removeItem(KEY)}catch(e){}location.reload()}else{$('#dbgReset').dataset.ok=1;$('#dbgReset').textContent='🗑 もういちど おすと けす'}};
 fitTall($('#mofu'),$('#mofuBody'),[$('#lookB'),$('#look')],()=>curKey());
-window.__mofu={breed,parentSnap,farewell,farewellAsk,checkParent,checkParentLetters,eldersView,ELD,renderParent,newPet,NET,plaza,checkLogin,loginInfo,BIG,LG,decideFinal,FIELDS,TEENS,FINALS,get S(){return S},pickup,doRelease,startTutorial,cloudBackup,NET,friends,mailbox,plaza,visit,eventMenu,set S(v){S=v},checkEvolve,zukan,setFace,spawnVisitor,openGuest,setZoom,tick,render,drawMofu,familyTree,partsZukan,addW,awayDiary,awaySnap,applyPrank,diaryList,info,feed,season:evSeason,rivalList,recordRival};
+window.__mofu={inheritGenes,randGenes,breed,parentSnap,farewell,farewellAsk,checkParent,checkParentLetters,eldersView,ELD,renderParent,newPet,NET,plaza,checkLogin,loginInfo,BIG,LG,decideFinal,FIELDS,TEENS,FINALS,get S(){return S},pickup,doRelease,startTutorial,cloudBackup,NET,friends,mailbox,plaza,visit,eventMenu,set S(v){S=v},checkEvolve,zukan,setFace,spawnVisitor,openGuest,setZoom,tick,render,drawMofu,familyTree,partsZukan,addW,awayDiary,awaySnap,applyPrank,diaryList,info,feed,season:evSeason,rivalList,recordRival};
 titleScreen();
 }
 
