@@ -658,7 +658,7 @@ const WEAR=[
  {id:'w_turtle', s:'back',n:'こうらリュック',p:15,css:'top:22%;width:54%;margin-left:-36%'},
 ];
 const wearItem=id=>WEAR.find(w=>w.id===id);
-function randGenes(){const o={horn:-1,ear:-1,tail:-1};if(Math.random()<.6){const k=pick(['horn','ear','tail']);o[k]=Math.floor(Math.random()*PARTS[k].length)}return o} // パーツは さいだい 1こ
+function randGenes(){const o={horn:-1,ear:-1,tail:-1};const k=pick(['horn','ear','tail']);o[k]=Math.floor(Math.random()*PARTS[k].length);return o} // しんだあと・いえで・はじめの モフは パーツ 1こ から
 // みっくちゅで つづいた ちすじの ながさ（いまの モフ＝1、こども なら +1）
 function bloodDepth(){const SP=['しんでしまった','いえで','ひとりだち','もりへ'];let d=1;const A=S.ancestors||[];for(let i=A.length-1;i>=0;i--){const p=A[i]?.partner;if(p&&!SP.includes(p))d++;else break}return d}
 // せだいの パーツ：ぜんせ・ぜんぜんせ の パーツから えらぶ。かずは ちすじが つづいた せだいぶん（さいだい 3こ）
