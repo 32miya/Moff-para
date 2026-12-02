@@ -1846,10 +1846,10 @@ function applyBreedRes(m){
 }
 
 /* ---------- 通信ミニゲーム ---------- */
-const GAME_N={catch:'どんぐりキャッチ たいせん',coop:'おおけダニ たいじ（きょうりょく）',lr:'どっちむき たいけつ',ttt:'まるばつ たいけつ'};
+const GAME_N={catch:'どんぐりキャッチ たいせん',coop:'おおけダニ たいじ（きょうりょく）',lr:'どっちむき たいけつ',ttt:'まるばつ たいけつ',hl:'かずで ドン！ たいけつ'};
 function inviteMenu(uid){
   if(busy())return;if(S.sick||S.energy<15){toast('いまは あそべないよ');return}
-  menu('🎮 なにで あそぶ？','<small>あいてが ゆうびんばこで うけると はじまるよ</small>',[...Object.entries(GAME_N).map(([g,n])=>({i:g==='coop'?'🤝':g==='ttt'?'⭕':'⚔️',t:n,f:()=>createRoom(uid,g)})),{i:'✖️',t:'やめる'}]);
+  menu('🎮 なにで あそぶ？','<small>あいてが ゆうびんばこで うけると はじまるよ</small>',[...Object.entries(GAME_N).map(([g,n])=>({i:g==='coop'?'🤝':g==='ttt'?'⭕':g==='hl'?'🔢':'⚔️',t:n,f:()=>createRoom(uid,g)})),{i:'✖️',t:'やめる'}]);
 }
 let roomUnsub=null;
 async function createRoom(uid,game){
@@ -1918,13 +1918,42 @@ function runNetGame(id,r){
       const turnOf=c=>c.filter(Boolean).length%2===0?'o':'x';
       const judge=c=>{for(const l of LINES)if(c[l[0]]&&c[l[0]]===c[l[1]]&&c[l[1]]===c[l[2]])return{w:c[l[0]],l};return c.every(Boolean)?{w:'d'}:null};
       $('#gField').innerHTML='<div id="tttB" class="tttB"></div>';
+      const LIMIT=45;let left=LIMIT,sig='';
+      const tmr=setInterval(()=>{if(over){clearInterval(tmr);return}const c=cells(),k=c.join();if(k!==sig){sig=k;left=LIMIT}else left--;
+        const my=turnOf(c)===me;$('#gTime').textContent=(my?'👉 あなたの ばん':`⏳ ${oppName()} の ばん`)+`　⏱${Math.max(0,left)}`;
+        if(left<=0){over=true;clearInterval(tmr);recordRival(opp,my?'l':'w');
+          finish(my?'<h2>じかんぎれ…</h2><p>ちょっと まよいすぎちゃった<br>ごほうび：どんぐり <b>+2</b></p>':`<h2>かち！🏆</h2><p>${oppName()} が いなく なっちゃった みたい<br>ごほうび：どんぐり <b>+4</b></p>`,my?8:15,my?2:4)}},1000);
       const draw=()=>{if(over)return;const c=cells(),j=judge(c),t=turnOf(c),my=t===me;
         $('#gScore').textContent=`じぶん ${ic[me]}　${oppName()} ${ic[me==='o'?'x':'o']}`;$('#gTime').textContent=j?'':my?'👉 あなたの ばん':`⏳ ${oppName()} の ばん`;
         $('#tttB').innerHTML=c.map((v,i)=>`<button data-i="${i}" class="${j?.l?.includes(i)?'win':''}" ${v||!my||j?'disabled':''}>${v?ic[v]:''}</button>`).join('');
         $('#tttB').querySelectorAll('button:not([disabled])').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;room['c'+i]=me;beep([880]);draw();NET.roomSet(id,{['c'+i]:me}).catch(()=>{})});
         $('#gMsg').innerHTML='';
-        if(j){over=true;const win=j.w===me,dr=j.w==='d';recordRival(opp,win?'w':dr?'d':'l');
+        if(j){over=true;clearInterval(tmr);const win=j.w===me,dr=j.w==='d';recordRival(opp,win?'w':dr?'d':'l');
           setTimeout(()=>finish(`<h2>${win?'かち！🏆':dr?'ひきわけ！':'まけ…'}</h2><p>${win?'3つ ならんだ！':dr?'マスが うまったよ':`${oppName()} が 3つ ならべた…`}<br>ごほうび：どんぐり <b>+${win?6:dr?4:3}</b></p>`,win?25:12,win?6:dr?4:3),1200)}};
+      onUpd=draw;draw();
+    }
+    if(r.game==='hl'){
+      // おなじ たねで おなじ カードの ならび。ふたりとも こたえたら めくる。あたった ほうに 1てん
+      const rng=mulberry(r.seed),R=5,LIM=25;const nums=[1+Math.floor(rng()*9)];
+      while(nums.length<=R){let n;do{n=1+Math.floor(rng()*9)}while(n===nums.at(-1));nums.push(n)}
+      $('#gField').innerHTML='<img id="hlMofu" alt="" style="position:absolute;left:50%;top:8%;width:120px;transform:translateX(-50%)"><div id="hlCards" style="position:absolute;left:0;right:0;top:34%;display:flex;justify-content:center;gap:18px"></div>';
+      setImg($('#hlMofu'),IMG[stg().face?'e_idle':curKey()],S.hue);
+      const card=(n,hide,f)=>`<div class="hlCard${hide?' back':''}${f?' flip':''}">${hide?'？':n}</div>`;
+      let rd=1,me=0,op=0,shown=0,left=LIM,lastRd=0,done=false;
+      const ans=(u,k)=>room['h'+k+'_'+u];
+      const draw=()=>{if(done)return;const cur=nums[rd-1],nx=nums[rd],a=ans(NET.uid,rd),b=ans(opp,rd);
+        if(lastRd!==rd){lastRd=rd;left=LIM}
+        $('#gScore').textContent=`${rd}/${R}かいめ`;$('#gTime').textContent=`じぶん ${me} - ${op} ${oppName()}　⏱${Math.max(0,left)}`;
+        if(a&&(b||left<=0)){if(shown===rd)return;shown=rd;
+          const okA=a!=='-'&&(nx>cur)===(a==='H'),okB=!!b&&b!=='-'&&(nx>cur)===(b==='H');if(okA)me++;if(okB)op++;beep(okA?[988,1319]:[300]);
+          $('#hlCards').innerHTML=card(cur)+card(nx,false,true);
+          $('#gMsg').innerHTML=`<div style="margin-top:300px;font-size:20px">じぶん ${a==='-'?'💤':okA?'⭕':'❌'}　${oppName()} ${b&&b!=='-'?(okB?'⭕':'❌'):'💤'}</div>`;
+          setTimeout(()=>{if(rd>=R){done=true;clearInterval(tm);const win=me>op,dr=me===op;recordRival(opp,win?'w':dr?'d':'l');finish(`<h2>${win?'かち！🏆':dr?'ひきわけ！':'まけ…'}</h2><p>じぶん ${me}　${oppName()} ${op}<br>ごほうび：どんぐり <b>+${win?6:dr?4:3}</b></p>`,win?25:12,win?6:dr?4:3)}else{rd++;draw()}},1600);return}
+        $('#hlCards').innerHTML=card(cur)+card(0,true);
+        $('#gMsg').innerHTML=a?`<div style="margin-top:300px">${oppName()} を まっているよ…</div>`:`<div style="margin-top:300px">つぎの かずは <b>${cur}</b> より…<div class="lr"><button data-d="H">⬆️<br><small>おおきい</small></button><button data-d="L">⬇️<br><small>ちいさい</small></button></div></div>`;
+        $('#gMsg').querySelectorAll('[data-d]').forEach(bt=>bt.onclick=()=>{room['h'+rd+'_'+NET.uid]=bt.dataset.d;draw();NET.roomSet(id,{['h'+rd+'_'+NET.uid]:bt.dataset.d}).catch(()=>{})})};
+      // じぶんが こたえないまま じかんぎれ → この かいは ❌ あつかい
+      const tm=setInterval(()=>{if(done){clearInterval(tm);return}left--;if(left<=0&&!ans(NET.uid,rd)){room['h'+rd+'_'+NET.uid]='-';NET.roomSet(id,{['h'+rd+'_'+NET.uid]:'-'}).catch(()=>{})}draw()},1000);
       onUpd=draw;draw();
     }
     if(r.game==='lr'){
