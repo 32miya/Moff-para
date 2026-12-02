@@ -182,6 +182,12 @@ body.calling #call{display:inline}
 #prankLayer .doodle{position:absolute;width:24%;pointer-events:auto;background:none;border:none;padding:0;opacity:.85;mix-blend-mode:multiply;font:800 12px 'Klee One','Hiragino Maru Gothic ProN',sans-serif;line-height:1.15;text-align:center}
 #prankLayer .doodle svg{width:100%;display:block}
 #prankLayer .doodle b{display:block;margin-top:-2px;font-size:12px;white-space:nowrap;letter-spacing:.5px}
+.hlCard{width:96px;height:132px;border-radius:14px;background:#fffaf0;border:4px solid #c99a63;display:flex;align-items:center;justify-content:center;font:900 64px/1 'Hiragino Maru Gothic ProN',sans-serif;color:#7b4a2a;box-shadow:0 6px 0 #0002}
+.hlCard.back{background:repeating-linear-gradient(45deg,#f6c9d6 0 10px,#f9dce4 10px 20px);color:#fff;text-shadow:0 2px 0 #0003}
+.hlCard.flip{animation:hlFlip .4s ease-out}@keyframes hlFlip{0%{transform:rotateY(90deg)}100%{transform:none}}
+.tttB{position:absolute;left:50%;top:22%;transform:translateX(-50%);display:grid;grid-template-columns:repeat(3,84px);gap:8px;padding:10px;background:#c99a63;border-radius:18px}
+.tttB button{width:84px;height:84px;border:none;border-radius:12px;background:#fffaf0;font-size:46px;line-height:1}
+.tttB button.win{background:#ffe48a}
 .hl{margin:6px 0 2px;padding:6px 8px;border-radius:10px;background:#eaf7e6;border:2px solid #9fd38f;font-size:13px;font-weight:800;line-height:1.5}.hl.bad{background:#fdecea;border-color:#e8a29a}
 #parentB{position:absolute;inset:0;pointer-events:none}
 #parentB .par{pointer-events:auto;position:absolute;left:1%;bottom:9%;width:34%;text-align:center;cursor:pointer;z-index:1;transition:left 1.6s ease-in,opacity 1.6s}
@@ -1263,6 +1269,7 @@ function playMenu(){
   menu('なにして あそぶ？','',[
     {i:'🌰',t:'どんぐりキャッチ',s:'おちてくる どんぐりを あつめよう',f:()=>{closeMenu();gameCatch()}},
     {i:'↔️',t:'どっちむき？',s:'もふもふが むく ほうこうを あてよう',f:()=>{closeMenu();gameLR()}},
+    {i:'🔢',t:'かずで ドン！',s:'つぎの かずは おおきい？ ちいさい？',f:()=>{closeMenu();gameHL()}},
     {i:'🎾',t:'ぴょんぴょん あそび',s:'かんたんに あそぶ',f:()=>{closeMenu();jumpPlay()}},
     {i:'✖️',t:'やめる'}]);
 }
@@ -1313,6 +1320,25 @@ function gameLR(){
     $('#gMsg').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const ans=Math.random()<.5?'L':'R';show(ans);const ok=ans===b.dataset.d;if(ok){win++;beep([988,1319])}else beep([300]);
       $('#gMsg').innerHTML=`<div style="margin-top:230px;font-size:26px">${ok?'⭕ あたり！':'❌ はずれ…'}</div>`;
       setTimeout(()=>{if(round<5)next();else gameEnd(`<h2>${win}かい あたり！</h2><p>${win>=3?'やったね！':'ざんねん…'}<br>ごほうび：どんぐり <b>+${win}</b></p>`,win>=3?25:8,win,1)},900)})};
+  next();
+}
+
+// かずで ドン！：つぎの カードが おおきいか ちいさいかを あてる（5かい）
+function gameHL(){
+  gameShell();const fld=$('#gField');
+  fld.innerHTML='<img id="hlMofu" alt="" style="position:absolute;left:50%;top:8%;width:120px;transform:translateX(-50%)"><div id="hlCards" style="position:absolute;left:0;right:0;top:34%;display:flex;justify-content:center;gap:18px"></div>';
+  setImg($('#hlMofu'),IMG[faced()?'e_idle':curKey()],S.hue);
+  const card=(n,hide)=>`<div class="hlCard${hide?' back':''}">${hide?'？':n}</div>`;
+  let cur=1+Math.floor(Math.random()*9),round=0,win=0,streak=0,best=0;
+  const next=()=>{round++;$('#gScore').textContent=`${round}/5かいめ`;$('#gTime').textContent=`⭕ ${win}${streak>=2?`　🔥${streak}れんぞく`:''}`;
+    $('#hlCards').innerHTML=card(cur)+card(0,true);
+    $('#gMsg').innerHTML=`<div style="margin-top:300px">つぎの かずは <b>${cur}</b> より…<div class="lr"><button data-d="H">⬆️<br><small>おおきい</small></button><button data-d="L">⬇️<br><small>ちいさい</small></button></div></div>`;
+    $('#gMsg').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{let n;do{n=1+Math.floor(Math.random()*9)}while(n===cur);
+      const ok=(n>cur)===(b.dataset.d==='H');if(ok){win++;streak++;best=Math.max(best,streak);beep([988,1319]);setFace('laugh',900)}else{streak=0;beep([300]);setFace('cry',900)}
+      $('#hlCards').innerHTML=card(cur)+`<div class="hlCard flip">${n}</div>`;
+      $('#gMsg').innerHTML=`<div style="margin-top:300px;font-size:26px">${ok?'⭕ ドン！ あたり！':'❌ はずれ…'}</div>`;
+      cur=n;
+      setTimeout(()=>{if(round<5)next();else{const bonus=best>=5?3:best>=3?1:0;gameEnd(`<h2>${win}かい あたり！</h2><p>${best>=3?`🔥 ${best}れんぞく あたり！<br>`:''}${win>=3?'やったね！':'ざんねん…'}<br>ごほうび：どんぐり <b>+${win+bonus}</b></p>`,win>=3?25:8,win+bonus,1)}},1000)})};
   next();
 }
 
@@ -1820,10 +1846,10 @@ function applyBreedRes(m){
 }
 
 /* ---------- 通信ミニゲーム ---------- */
-const GAME_N={catch:'どんぐりキャッチ たいせん',coop:'おおけダニ たいじ（きょうりょく）',lr:'どっちむき たいけつ'};
+const GAME_N={catch:'どんぐりキャッチ たいせん',coop:'おおけダニ たいじ（きょうりょく）',lr:'どっちむき たいけつ',ttt:'まるばつ たいけつ'};
 function inviteMenu(uid){
   if(busy())return;if(S.sick||S.energy<15){toast('いまは あそべないよ');return}
-  menu('🎮 なにで あそぶ？','<small>あいてが ゆうびんばこで うけると はじまるよ</small>',[...Object.entries(GAME_N).map(([g,n])=>({i:g==='coop'?'🤝':'⚔️',t:n,f:()=>createRoom(uid,g)})),{i:'✖️',t:'やめる'}]);
+  menu('🎮 なにで あそぶ？','<small>あいてが ゆうびんばこで うけると はじまるよ</small>',[...Object.entries(GAME_N).map(([g,n])=>({i:g==='coop'?'🤝':g==='ttt'?'⭕':'⚔️',t:n,f:()=>createRoom(uid,g)})),{i:'✖️',t:'やめる'}]);
 }
 let roomUnsub=null;
 async function createRoom(uid,game){
@@ -1883,6 +1909,23 @@ function runNetGame(id,r){
       const tm=setInterval(()=>{time--;hud();if(time<=0)end(hp()<=0)},1000);
       function end(win){if(!alive)return;alive=false;clearInterval(mvT);clearInterval(tm);NET.roomSet(id,{[`hits.${NET.uid}`]:mine}).catch(()=>{});
         finish(`<h2>${win?'たいじ せいこう！🎉':'にげられた…'}</h2><p>じぶん ${mine}かい　${oppName()} ${room.hits?.[opp]||0}かい<br>ごほうび：どんぐり <b>+${win?6:2}</b></p>`,win?25:10,win?6:2)}
+    }
+    if(r.game==='ttt'){
+      // まるばつ：ホストが ⭕（さきこう）、あいてが ❌。マスは room.c0〜c8 に いれる
+      const host=r.host===NET.uid,me=host?'o':'x',ic={o:'⭕',x:'❌'};let over=false;
+      const LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+      const cells=()=>Array.from({length:9},(_,i)=>room['c'+i]||'');
+      const turnOf=c=>c.filter(Boolean).length%2===0?'o':'x';
+      const judge=c=>{for(const l of LINES)if(c[l[0]]&&c[l[0]]===c[l[1]]&&c[l[1]]===c[l[2]])return{w:c[l[0]],l};return c.every(Boolean)?{w:'d'}:null};
+      $('#gField').innerHTML='<div id="tttB" class="tttB"></div>';
+      const draw=()=>{if(over)return;const c=cells(),j=judge(c),t=turnOf(c),my=t===me;
+        $('#gScore').textContent=`じぶん ${ic[me]}　${oppName()} ${ic[me==='o'?'x':'o']}`;$('#gTime').textContent=j?'':my?'👉 あなたの ばん':`⏳ ${oppName()} の ばん`;
+        $('#tttB').innerHTML=c.map((v,i)=>`<button data-i="${i}" class="${j?.l?.includes(i)?'win':''}" ${v||!my||j?'disabled':''}>${v?ic[v]:''}</button>`).join('');
+        $('#tttB').querySelectorAll('button:not([disabled])').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;room['c'+i]=me;beep([880]);draw();NET.roomSet(id,{['c'+i]:me}).catch(()=>{})});
+        $('#gMsg').innerHTML='';
+        if(j){over=true;const win=j.w===me,dr=j.w==='d';recordRival(opp,win?'w':dr?'d':'l');
+          setTimeout(()=>finish(`<h2>${win?'かち！🏆':dr?'ひきわけ！':'まけ…'}</h2><p>${win?'3つ ならんだ！':dr?'マスが うまったよ':`${oppName()} が 3つ ならべた…`}<br>ごほうび：どんぐり <b>+${win?6:dr?4:3}</b></p>`,win?25:12,win?6:dr?4:3),1200)}};
+      onUpd=draw;draw();
     }
     if(r.game==='lr'){
       const host=r.host===NET.uid;const R=6;let rd=1,me=0,op=0,shown=0;
@@ -2613,7 +2656,7 @@ $('#dbgWeak').onclick=()=>{if(isEgg())return;S.weakMin=S.weakMin<120?130:S.weakM
 $('#dbgAcorn').onclick=()=>{S.acorns+=30;S.yarn+=10;save();render();toast('🌰 +30 🧶 +10')};
 $('#dbgReset').onclick=()=>{if($('#dbgReset').dataset.ok){try{localStorage.removeItem(KEY)}catch(e){}location.reload()}else{$('#dbgReset').dataset.ok=1;$('#dbgReset').textContent='🗑 もういちど おすと けす'}};
 fitTall($('#mofu'),$('#mofuBody'),[$('#lookB'),$('#look')],()=>curKey());
-window.__mofu={healthLine,refreshFriendStatus,simulate,light,wakeUp,bedHours,applyPrank,tickPranks,renderPranks,bloodDepth,inheritGenes,randGenes,breed,parentSnap,farewell,farewellAsk,checkParent,checkParentLetters,eldersView,ELD,renderParent,newPet,NET,plaza,checkLogin,loginInfo,BIG,LG,decideFinal,FIELDS,TEENS,FINALS,get S(){return S},pickup,doRelease,startTutorial,cloudBackup,NET,friends,mailbox,plaza,visit,eventMenu,set S(v){S=v},checkEvolve,zukan,setFace,spawnVisitor,openGuest,setZoom,tick,render,drawMofu,familyTree,partsZukan,addW,awayDiary,awaySnap,applyPrank,diaryList,info,feed,season:evSeason,rivalList,recordRival};
+window.__mofu={playMenu,gameHL,healthLine,refreshFriendStatus,simulate,light,wakeUp,bedHours,applyPrank,tickPranks,renderPranks,bloodDepth,inheritGenes,randGenes,breed,parentSnap,farewell,farewellAsk,checkParent,checkParentLetters,eldersView,ELD,renderParent,newPet,NET,plaza,checkLogin,loginInfo,BIG,LG,decideFinal,FIELDS,TEENS,FINALS,get S(){return S},pickup,doRelease,startTutorial,cloudBackup,NET,friends,mailbox,plaza,visit,eventMenu,set S(v){S=v},checkEvolve,zukan,setFace,spawnVisitor,openGuest,setZoom,tick,render,drawMofu,familyTree,partsZukan,addW,awayDiary,awaySnap,applyPrank,diaryList,info,feed,season:evSeason,rivalList,recordRival};
 titleScreen();
 }
 
