@@ -182,6 +182,7 @@ body.calling #call{display:inline}
 #prankLayer .doodle{position:absolute;width:24%;pointer-events:auto;background:none;border:none;padding:0;opacity:.85;mix-blend-mode:multiply;font:800 12px 'Klee One','Hiragino Maru Gothic ProN',sans-serif;line-height:1.15;text-align:center}
 #prankLayer .doodle svg{width:100%;display:block}
 #prankLayer .doodle b{display:block;margin-top:-2px;font-size:12px;white-space:nowrap;letter-spacing:.5px}
+.hl{margin:6px 0 2px;padding:6px 8px;border-radius:10px;background:#eaf7e6;border:2px solid #9fd38f;font-size:13px;font-weight:800;line-height:1.5}.hl.bad{background:#fdecea;border-color:#e8a29a}
 #parentB{position:absolute;inset:0;pointer-events:none}
 #parentB .par{pointer-events:auto;position:absolute;left:1%;bottom:9%;width:34%;text-align:center;cursor:pointer;z-index:1;transition:left 1.6s ease-in,opacity 1.6s}
 #parentB .par.leave{left:-45%;opacity:0}
@@ -733,6 +734,14 @@ function faceImg(f){const p=facePre();if(!p)return null;
   const m={laugh:'laugh',wink:'laugh',shy:'laugh',jump:'laugh',wave:'laugh',eat:'eat',angry:'angry',cry:'cry',sleep:'sleep'}[f];return m?p+m:null}
 const faced=()=>!!facePre();
 const weakLv=()=>isEgg()?0:S.weakMin>=360?2:S.weakMin>=120?1:0;
+// たいちょうの かいふく ぐあい（ようす がめん よう）
+function healthLine(){if(isEgg()||!S.weakMin)return '';const w=S.weakMin;
+  const bad=S.hunger<=5||S.mood<=5||S.clean<=5||(S.sick&&S.sickMin>180);
+  const why=[S.sick?'💊 びょうきを なおす':'',S.hunger<=5?'🍙 ごはん':'',S.mood<=5?'🤲 なでる・あそぶ':'',S.clean<=5?'🛁 おふろ':''].filter(Boolean).join('・');
+  const fmt=m=>m<60?`やく${Math.max(1,Math.ceil(m/10)*10)}ぷん`:`やく${Math.round(m/60*2)/2}じかん`;
+  if(bad)return `<div class="hl bad">⚠️ たいちょうが わるく なっているよ<br><small>${why||'おせわ'} を してあげてね</small></div>`;
+  const toOk=w/2,toLv=weakLv()>=2?(w-359)/2:weakLv()?(w-119)/2:0;
+  return `<div class="hl">🩹 たいちょう かいふくちゅう… あと${fmt(toOk)}${toLv>0?`<br><small>${weakLv()>=2?'きとく':'よわっている じょうたい'}から ぬけるまで ${fmt(toLv)}</small>`:''}${S.sleeping?'<br><small>💤 ねている あいだは かいふくが とまるよ</small>':S.sick?'<br><small>びょうきも はやく なおしてあげてね</small>':''}</div>`}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 /* ================= 毛色 ================= */
@@ -1430,10 +1439,11 @@ function info(){
   S.stats.info++;
   const days=Math.floor((Date.now()-S.born)/DAY);
   const st=isEgg()?'うまれるのを まっています':weakLv()>=2?'きとく！ すぐに おせわして！':weakLv()?'よわっています…':S.sleeping?'すやすや ねています':S.sick?'びょうき（けダニ）です':S.hunger<20?'おなかが すいて おこっています':S.clean<25?'からだが よごれて ないています':S.mood<20?'さみしがっています':S.call?.type==='fake'?'わがままを いっています':S.energy<20?'つかれています':'げんきです';
+  const recLine=healthLine();
   const persLine=isEgg()?'':`<br>せいかく：<b>${PERS[S.pers].n}</b><br><small>${PERS[S.pers].d}</small>`;
   const futures=stg().k==='teen'?'<br>なれるかも：'+TEENS[S.teen].to.map(f=>S.seen.includes('f_'+f)?FINALS[f].n:'？？？').join('・'):stg().k==='child'?'<br>つぎは：わかもの（？？？）':'';
   const anc=S.ancestors.length?'<div class="anc"><b>🌳 かけい</b><br>'+S.ancestors.map(a=>`${a.gen}せだい：${esc(a.name)}（${colorName(a)}の${FINALS[a.form]?.n||'もふもふ'}）${a.partner==='しんでしまった'?'…🪦':a.partner==='いえで'?'…いえで':a.partner==='ひとりだち'?'・ひとりだち':'× '+a.partner}`).join('<br>')+'</div>':'';
-  menu(S.name+' のようす',`すがた：<b>${curName()}</b>${futures}${persLine}<br>いま：<b>${st}</b><br>だい${S.gen}せだい／${days}日め／おせわ ${Math.floor(S.care)}かい<br>🌰 ${S.acorns}　🧶 ${S.yarn}<br><small>くわしくは 🔬けのなか を みてね</small>${anc}`,[{i:'🌳',t:'かけいず',s:'ごせんぞ と パーツずかん',f:familyTree},{i:'📔',t:'るすばん えにっき',f:diaryList},{i:'📅',t:'ログインスタンプ',f:loginInfo},{i:'🍂',t:'おとなの もり',f:eldersView},...(stg().k==='final'?[{i:'🌲',t:'もりに はなす',s:'えらんだ ばしょで くらしはじめる',f:releaseMenu}]:[]),{i:'👌',t:'とじる'}]);
+  menu(S.name+' のようす',`すがた：<b>${curName()}</b>${futures}${persLine}<br>いま：<b>${st}</b>${recLine}<br>だい${S.gen}せだい／${days}日め／おせわ ${Math.floor(S.care)}かい<br>🌰 ${S.acorns}　🧶 ${S.yarn}<br><small>くわしくは 🔬けのなか を みてね</small>${anc}`,[{i:'🌳',t:'かけいず',s:'ごせんぞ と パーツずかん',f:familyTree},{i:'📔',t:'るすばん えにっき',f:diaryList},{i:'📅',t:'ログインスタンプ',f:loginInfo},{i:'🍂',t:'おとなの もり',f:eldersView},...(stg().k==='final'?[{i:'🌲',t:'もりに はなす',s:'えらんだ ばしょで くらしはじめる',f:releaseMenu}]:[]),{i:'👌',t:'とじる'}]);
   save();
 }
 function zukan(){
@@ -2598,7 +2608,7 @@ $('#dbgWeak').onclick=()=>{if(isEgg())return;S.weakMin=S.weakMin<120?130:S.weakM
 $('#dbgAcorn').onclick=()=>{S.acorns+=30;S.yarn+=10;save();render();toast('🌰 +30 🧶 +10')};
 $('#dbgReset').onclick=()=>{if($('#dbgReset').dataset.ok){try{localStorage.removeItem(KEY)}catch(e){}location.reload()}else{$('#dbgReset').dataset.ok=1;$('#dbgReset').textContent='🗑 もういちど おすと けす'}};
 fitTall($('#mofu'),$('#mofuBody'),[$('#lookB'),$('#look')],()=>curKey());
-window.__mofu={simulate,light,wakeUp,bedHours,applyPrank,tickPranks,renderPranks,bloodDepth,inheritGenes,randGenes,breed,parentSnap,farewell,farewellAsk,checkParent,checkParentLetters,eldersView,ELD,renderParent,newPet,NET,plaza,checkLogin,loginInfo,BIG,LG,decideFinal,FIELDS,TEENS,FINALS,get S(){return S},pickup,doRelease,startTutorial,cloudBackup,NET,friends,mailbox,plaza,visit,eventMenu,set S(v){S=v},checkEvolve,zukan,setFace,spawnVisitor,openGuest,setZoom,tick,render,drawMofu,familyTree,partsZukan,addW,awayDiary,awaySnap,applyPrank,diaryList,info,feed,season:evSeason,rivalList,recordRival};
+window.__mofu={healthLine,simulate,light,wakeUp,bedHours,applyPrank,tickPranks,renderPranks,bloodDepth,inheritGenes,randGenes,breed,parentSnap,farewell,farewellAsk,checkParent,checkParentLetters,eldersView,ELD,renderParent,newPet,NET,plaza,checkLogin,loginInfo,BIG,LG,decideFinal,FIELDS,TEENS,FINALS,get S(){return S},pickup,doRelease,startTutorial,cloudBackup,NET,friends,mailbox,plaza,visit,eventMenu,set S(v){S=v},checkEvolve,zukan,setFace,spawnVisitor,openGuest,setZoom,tick,render,drawMofu,familyTree,partsZukan,addW,awayDiary,awaySnap,applyPrank,diaryList,info,feed,season:evSeason,rivalList,recordRival};
 titleScreen();
 }
 
