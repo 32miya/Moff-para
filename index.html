@@ -1682,10 +1682,15 @@ function friends(){
   }
   $('#menuText').querySelectorAll('.shopTab [data-t]').forEach(b=>b.onclick=()=>{fTab=b.dataset.t;friends()});
 }
+// あいての モフが かわった（しんで うまれかわった・せだいが かわった）ら、こちらの ハートも 0 に もどす
+function friendSeen(f,p){if(!f||!p)return false;let ch=false;
+  const changed=(f.dead&&!p.dead)||(f.pgen!=null&&p.gen!=null&&p.gen!==f.pgen);
+  if(changed&&(f.love||0)>0){f.love=0;ch=true;toast(`🥚 ${ngClean(p.name||f.name)} は あたらしい モフに なったよ（ハート 0 から）`)}
+  if(p.gen!=null&&p.gen!==f.pgen){f.pgen=p.gen;ch=true}return ch}
 async function refreshFriendStatus(){
   const ids=Object.keys(N().friends).slice(0,30);let ch=false;
   await Promise.all(ids.map(async u=>{let p=null;try{p=await Promise.race([NET.getProfile(u),new Promise(r=>setTimeout(()=>r(undefined),6000))])}catch(e){}
-    if(p===undefined||!p)return;const f=N().friends[u];if(!f)return;
+    if(p===undefined||!p)return;const f=N().friends[u];if(!f)return;if(friendSeen(f,p))ch=true;
     const d=p.dead?(f.dead||Date.now()):0;if(!!d!==!!f.dead){f.dead=d;ch=true}if(p.name&&!p.dead&&p.name!==f.name){f.name=ngClean(p.name);ch=true}
     const b=document.querySelector(`#menuText [data-u="${u}"]`);if(b){b.querySelector('.fic').textContent=f.dead?'🪦':'🧸';b.querySelector('small').textContent=f.dead?'てんごくへ いったよ…':heartStr(f.love||0)}}));
   if(ch)save();
@@ -1717,7 +1722,7 @@ async function friendSheet(uid){
     menu(f.name+' 🪦',`<div class="gImg" id="fsImg"><img src="${IMG.grave}" style="width:100%" alt=""></div><b>${esc(f.name)}</b> は てんごくへ いったよ…<br><small>あたらしい たまが うまれたら また あそべるよ</small>`,[
       {i:'💐',t:'おはなを そなえる',f:()=>{NET.send(uid,{type:'letter',fromName:ngClean(S.name),stamp:'💐 おはなを そなえたよ'}).catch(()=>{});toast('💐 おはなを そなえたよ')}},
       {i:'↩️',t:'もどる',f:()=>friends()}]);return}
-  if(p&&!p.dead&&f.dead){f.dead=0;save()}
+  if(p)friendSeen(f,p);if(p&&!p.dead&&f.dead)f.dead=0;if(p)save();
   const adult=stg().k==='final', pAdult=p&&p.adult;
   const lv=f.love||0;
   const info=p?`<div class="gImg" id="fsImg"></div><b>${esc(ngClean(p.name))}</b>（${colorName(p)}の ${keyName(p.key)}）<br>${FIELDS[p.field]?.icon||''}${FIELDS[p.field]?.n||''}・${p.gen}せだい・最終ログイン ${agoText(p.lastSeen)}<div class="hearts">${heartStr(lv)}</div>${rivalLine(uid)?`<small>${rivalLine(uid)}</small>`:''}`:'<p>じょうほうが よめなかった</p>';
@@ -2608,7 +2613,7 @@ $('#dbgWeak').onclick=()=>{if(isEgg())return;S.weakMin=S.weakMin<120?130:S.weakM
 $('#dbgAcorn').onclick=()=>{S.acorns+=30;S.yarn+=10;save();render();toast('🌰 +30 🧶 +10')};
 $('#dbgReset').onclick=()=>{if($('#dbgReset').dataset.ok){try{localStorage.removeItem(KEY)}catch(e){}location.reload()}else{$('#dbgReset').dataset.ok=1;$('#dbgReset').textContent='🗑 もういちど おすと けす'}};
 fitTall($('#mofu'),$('#mofuBody'),[$('#lookB'),$('#look')],()=>curKey());
-window.__mofu={healthLine,simulate,light,wakeUp,bedHours,applyPrank,tickPranks,renderPranks,bloodDepth,inheritGenes,randGenes,breed,parentSnap,farewell,farewellAsk,checkParent,checkParentLetters,eldersView,ELD,renderParent,newPet,NET,plaza,checkLogin,loginInfo,BIG,LG,decideFinal,FIELDS,TEENS,FINALS,get S(){return S},pickup,doRelease,startTutorial,cloudBackup,NET,friends,mailbox,plaza,visit,eventMenu,set S(v){S=v},checkEvolve,zukan,setFace,spawnVisitor,openGuest,setZoom,tick,render,drawMofu,familyTree,partsZukan,addW,awayDiary,awaySnap,applyPrank,diaryList,info,feed,season:evSeason,rivalList,recordRival};
+window.__mofu={healthLine,refreshFriendStatus,simulate,light,wakeUp,bedHours,applyPrank,tickPranks,renderPranks,bloodDepth,inheritGenes,randGenes,breed,parentSnap,farewell,farewellAsk,checkParent,checkParentLetters,eldersView,ELD,renderParent,newPet,NET,plaza,checkLogin,loginInfo,BIG,LG,decideFinal,FIELDS,TEENS,FINALS,get S(){return S},pickup,doRelease,startTutorial,cloudBackup,NET,friends,mailbox,plaza,visit,eventMenu,set S(v){S=v},checkEvolve,zukan,setFace,spawnVisitor,openGuest,setZoom,tick,render,drawMofu,familyTree,partsZukan,addW,awayDiary,awaySnap,applyPrank,diaryList,info,feed,season:evSeason,rivalList,recordRival};
 titleScreen();
 }
 
