@@ -1319,7 +1319,7 @@ function gameLR(){
     $('#gMsg').innerHTML=`<div style="margin-top:230px">どっちを むくかな？<div class="lr"><button data-d="L">⬅️</button><button data-d="R">➡️</button></div></div>`;
     $('#gMsg').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const ans=Math.random()<.5?'L':'R';show(ans);const ok=ans===b.dataset.d;if(ok){win++;beep([988,1319])}else beep([300]);
       $('#gMsg').innerHTML=`<div style="margin-top:230px;font-size:26px">${ok?'⭕ あたり！':'❌ はずれ…'}</div>`;
-      setTimeout(()=>{if(round<5)next();else gameEnd(`<h2>${win}かい あたり！</h2><p>${win>=3?'やったね！':'ざんねん…'}<br>ごほうび：どんぐり <b>+${win}</b></p>`,win>=3?25:8,win,1)},900)})};
+      setTimeout(()=>{if(round<5)next();else gameEnd(`<h2>${win}かい あたり！</h2><p>${win>=3?'やったね！':'ざんねん…'}<br>ごほうび：どんぐり <b>+${win}</b><br><small>⚖️ たいじゅう -${1+Math.min(5,win)}g</small></p>`,win>=3?25:8,win,1+Math.min(5,win))},900)})};
   next();
 }
 
@@ -1338,7 +1338,7 @@ function gameHL(){
       $('#hlCards').innerHTML=card(cur)+`<div class="hlCard flip">${n}</div>`;
       $('#gMsg').innerHTML=`<div style="margin-top:300px;font-size:26px">${ok?'⭕ ドン！ あたり！':'❌ はずれ…'}</div>`;
       cur=n;
-      setTimeout(()=>{if(round<5)next();else{const bonus=best>=5?3:best>=3?1:0;gameEnd(`<h2>${win}かい あたり！</h2><p>${best>=3?`🔥 ${best}れんぞく あたり！<br>`:''}${win>=3?'やったね！':'ざんねん…'}<br>ごほうび：どんぐり <b>+${win+bonus}</b></p>`,win>=3?25:8,win+bonus,1)}},1000)})};
+      setTimeout(()=>{if(round<5)next();else{const bonus=best>=5?3:best>=3?1:0;gameEnd(`<h2>${win}かい あたり！</h2><p>${best>=3?`🔥 ${best}れんぞく あたり！<br>`:''}${win>=3?'やったね！':'ざんねん…'}<br>ごほうび：どんぐり <b>+${win+bonus}</b><br><small>⚖️ たいじゅう -${1+Math.min(5,win)}g</small></p>`,win>=3?25:8,win+bonus,1+Math.min(5,win))}},1000)})};
   next();
 }
 
@@ -1873,7 +1873,7 @@ function runNetGame(id,r){
   gameShell();const opp=r.members.find(u=>u!==NET.uid);
   let room=r,onUpd=null;const unsub=NET.onRoom(id,x=>{if(x)room=x;onUpd&&onUpd()});
   const oppName=()=>ngClean(room.names?.[opp]||'あいて');
-  let fin=false;const finish=(html,mood,acorn)=>{if(fin)return;fin=true;unsub();{const gd=(N().gameLove??={}),tk=today()+'|'+opp;for(const k in gd)if(!k.startsWith(today()))delete gd[k];if((gd[tk]||0)<2){gd[tk]=(gd[tk]||0)+1;addNetLove(opp,10)}}gameEnd(html,mood,acorn,2);diary(`${oppName()} と「${GAME_N[r.game]}」で あそんだ`)};
+  let fin=false;const finish=(html,mood,acorn,ex=0)=>{if(fin)return;fin=true;unsub();{const gd=(N().gameLove??={}),tk=today()+'|'+opp;for(const k in gd)if(!k.startsWith(today()))delete gd[k];if((gd[tk]||0)<2){gd[tk]=(gd[tk]||0)+1;addNetLove(opp,10)}}gameEnd(html+(ex?`<small>⚖️ たいじゅう -${2+ex}g</small>`:''),mood,acorn,2+ex);diary(`${oppName()} と「${GAME_N[r.game]}」で あそんだ`)};
   let n=3;$('#gMsg').innerHTML=`<div style="font-size:40px">${n}</div>`;
   const cd=setInterval(()=>{n--;if(n>0)$('#gMsg').innerHTML=`<div style="font-size:40px">${n}</div>`;else{clearInterval(cd);$('#gMsg').innerHTML='';start()}},1000);
   const start=()=>{
@@ -1948,7 +1948,7 @@ function runNetGame(id,r){
           const okA=a!=='-'&&(nx>cur)===(a==='H'),okB=!!b&&b!=='-'&&(nx>cur)===(b==='H');if(okA)me++;if(okB)op++;beep(okA?[988,1319]:[300]);
           $('#hlCards').innerHTML=card(cur)+card(nx,false,true);
           $('#gMsg').innerHTML=`<div style="margin-top:300px;font-size:20px">じぶん ${a==='-'?'💤':okA?'⭕':'❌'}　${oppName()} ${b&&b!=='-'?(okB?'⭕':'❌'):'💤'}</div>`;
-          setTimeout(()=>{if(rd>=R){done=true;clearInterval(tm);const win=me>op,dr=me===op;recordRival(opp,win?'w':dr?'d':'l');finish(`<h2>${win?'かち！🏆':dr?'ひきわけ！':'まけ…'}</h2><p>じぶん ${me}　${oppName()} ${op}<br>ごほうび：どんぐり <b>+${win?6:dr?4:3}</b></p>`,win?25:12,win?6:dr?4:3)}else{rd++;draw()}},1600);return}
+          setTimeout(()=>{if(rd>=R){done=true;clearInterval(tm);const win=me>op,dr=me===op;recordRival(opp,win?'w':dr?'d':'l');finish(`<h2>${win?'かち！🏆':dr?'ひきわけ！':'まけ…'}</h2><p>じぶん ${me}　${oppName()} ${op}<br>ごほうび：どんぐり <b>+${win?6:dr?4:3}</b></p>`,win?25:12,win?6:dr?4:3,Math.min(5,me))}else{rd++;draw()}},1600);return}
         $('#hlCards').innerHTML=card(cur)+card(0,true);
         $('#gMsg').innerHTML=a?`<div style="margin-top:300px">${oppName()} を まっているよ…</div>`:`<div style="margin-top:300px">つぎの かずは <b>${cur}</b> より…<div class="lr"><button data-d="H">⬆️<br><small>おおきい</small></button><button data-d="L">⬇️<br><small>ちいさい</small></button></div></div>`;
         $('#gMsg').querySelectorAll('[data-d]').forEach(bt=>bt.onclick=()=>{room['h'+rd+'_'+NET.uid]=bt.dataset.d;draw();NET.roomSet(id,{['h'+rd+'_'+NET.uid]:bt.dataset.d}).catch(()=>{})})};
@@ -1965,7 +1965,7 @@ function runNetGame(id,r){
         if(mv.turn&&mv.guess){if(shown===rd)return;shown=rd;const ok=mv.turn===mv.guess;if(iT){if(!ok)me++;else op++}else{if(ok)me++;else op++}
           const k=iT?curKey():null;setImg(img,IMG[stg().face?'o_side':curKey()],S.hue);img.style.transform=`translateX(-50%) ${mv.turn==='R'?'scaleX(-1)':''}`;
           $('#gMsg').innerHTML=`<div style="margin-top:230px;font-size:24px">${iT?(ok?'あてられた…':'よけた！⭕'):(ok?'あたり！⭕':'はずれ…')}</div>`;
-          setTimeout(()=>{if(rd>=R){const win=me>op,dr=me===op;recordRival(opp,win?'w':dr?'d':'l');finish(`<h2>${win?'かち！🏆':dr?'ひきわけ！':'まけ…'}</h2><p>じぶん ${me}　${oppName()} ${op}<br>ごほうび：どんぐり <b>+${win?6:3}</b></p>`,win?25:12,win?6:3)}else{rd++;draw()}},1300);return}
+          setTimeout(()=>{if(rd>=R){const win=me>op,dr=me===op;recordRival(opp,win?'w':dr?'d':'l');finish(`<h2>${win?'かち！🏆':dr?'ひきわけ！':'まけ…'}</h2><p>じぶん ${me}　${oppName()} ${op}<br>ごほうび：どんぐり <b>+${win?6:3}</b></p>`,win?25:12,win?6:3,Math.min(5,me))}else{rd++;draw()}},1300);return}
         setImg(img,IMG[stg().face?'e_idle':curKey()],S.hue);img.style.transform='translateX(-50%)';
         const mineDone=iT?mv.turn:mv.guess;
         $('#gMsg').innerHTML=mineDone?`<div style="margin-top:230px">${oppName()} を まっているよ…</div>`:`<div style="margin-top:230px">${iT?'どっちを むかせる？':'どっちを むくかな？'}<div class="lr"><button data-d="L">⬅️</button><button data-d="R">➡️</button></div></div>`;
