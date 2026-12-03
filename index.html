@@ -1562,7 +1562,7 @@ function answerReq(m){
     {i:'❌',t:'ことわる',f:done}]);
   if(m.type==='breedReq'){
     const ok=stg().k==='final'&&!isEgg()&&!weakLv();
-    menu('🧶 みっくちゅの おさそい',`<b>${fn}</b>（${colorName(m)}の ${FINALS[m.form]?.n||'もふもふ'}）が みっくちゅ しようと いっているよ。<br><small>${ok?`うけると あたらしい 玉が うまれて、${esc(S.name)} は もりへ たびだちます。<br>あいしょうが わるいと しっぱいして けが からまることも…`:'おとなの すがたに なってから うけられるよ'}</small>`,[
+    menu('🧶 みっくちゅの おさそい',`<b>${fn}</b>（${colorName(m)}の ${FINALS[m.form]?.n||'もふもふ'}）が みっくちゅ しようと いっているよ。<br><small>${ok?`うけると あたらしい 玉が うまれて、${esc(S.name)} は もりへ たびだちます。<br>あいしょうが わるいと しっぱいして けが からまることも…`:(stg().k!=='final'?'おとなの すがたに なってから うけられるよ':`いまは からだが よわっているから うけられないよ。<br>げんきに なったら もういちど ひらいてね（おてがみは のこるよ）${healthLine()?'<br>'+healthLine():''}`)}</small>`,[
       ...(ok?[{i:'🧶',t:'みっくちゅ する',f:()=>{done();resolveBreed(m)}}]:[]),{i:'❌',t:ok?'ことわる':'とじる',f:ok?done:null}]);
   }
   if(m.type==='invite'&&m.kind==='date'){const sp=DATES.find(d=>d.id===m.spot)||DATES[0];const why=dateWhy('u:'+m.from,true);const old=Date.now()-(m.at||Date.now())>DAY;
@@ -1773,7 +1773,7 @@ async function friendSheet(uid){
     {i:'😈',t:'いたずら',s:'らくがき・けだま・びっくりばこ',f:()=>prankMenu(uid,f.name)},
     {i:'💌',t:'スタンプを おくる',f:()=>stampMenu(uid,'letter')},
     {i:'🎮',t:'いっしょに あそぶ',s:'あいてが ゲームを ひらいている ときに',f:()=>inviteMenu(uid)},
-    ...(adult&&pAdult&&lv>=100?[{i:'🧶',t:'みっくちゅに さそう',s:'あいてが うけると 玉が うまれる',f:()=>{NET.send(uid,{type:'breedReq',fromName:ngClean(S.name),hue:S.hue,rainbow:!!S.rainbow,form:S.form,genes:S.genes});toast('🧶 おさそいを おくったよ')}}]:[{i:'🧶',t:'みっくちゅ',s:'おたがい おとなで なかよし💗5つに なったら',dis:true}]),
+    ...(adult&&pAdult&&lv>=100?[{i:'🧶',t:'みっくちゅに さそう',s:'あいてが うけると 玉が うまれる',f:()=>{NET.send(uid,{type:'breedReq',fromName:ngClean(S.name),hue:S.hue,rainbow:!!S.rainbow,form:S.form,genes:S.genes});toast('🧶 おさそいを おくったよ')}}]:[{i:'🧶',t:'みっくちゅ',s:!p?'あいての じょうほうが よめなかった（もういちど ひらいてね）':!adult?'じぶんが おとなに なったら':!pAdult?'あいてが まだ おとなじゃないよ':`なかよし💗5つで できるよ（いま ${Math.floor(lv/20)}つ）`,dis:true}]),
     {i:'👋',t:'ともだちを やめる',f:()=>menu('ほんとうに やめる？',`${esc(f.name)} と ともだちを やめるよ`,[{i:'👋',t:'やめる',f:()=>{delete N().friends[uid];NET.send(uid,{type:'unfriend',fromName:ngClean(S.name)}).catch(()=>{});save();toast('ともだちを やめたよ')}},{i:'✖️',t:'もどる'}])},
     {i:'👌',t:'とじる'}]);
   if(p)drawMofu($('#fsImg'),p);
