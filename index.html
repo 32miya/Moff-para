@@ -1469,7 +1469,7 @@ function info(){
   const recLine=healthLine();
   const persLine=isEgg()?'':`<br>せいかく：<b>${PERS[S.pers].n}</b><br><small>${PERS[S.pers].d}</small>`;
   const futures=stg().k==='teen'?'<br>なれるかも：'+TEENS[S.teen].to.map(f=>S.seen.includes('f_'+f)?FINALS[f].n:'？？？').join('・'):stg().k==='child'?'<br>つぎは：わかもの（？？？）':'';
-  const anc=S.ancestors.length?'<div class="anc"><b>🌳 かけい</b><br>'+S.ancestors.map(a=>`${a.gen}せだい：${esc(a.name)}（${colorName(a)}の${FINALS[a.form]?.n||'もふもふ'}）${a.partner==='しんでしまった'?'…🪦':a.partner==='いえで'?'…いえで':a.partner==='ひとりだち'?'・ひとりだち':'× '+a.partner}`).join('<br>')+'</div>':'';
+  const anc='';
   menu(S.name+' のようす',`すがた：<b>${curName()}</b>${futures}${persLine}<br>いま：<b>${st}</b>${recLine}<br>だい${S.gen}せだい／${days}日め／おせわ ${Math.floor(S.care)}かい<br>🌰 ${S.acorns}　🧶 ${S.yarn}<br><small>くわしくは 🔬けのなか を みてね</small>${anc}`,[{i:'🌳',t:'かけいず',s:'ごせんぞ と パーツずかん',f:familyTree},{i:'📔',t:'るすばん えにっき',f:diaryList},{i:'📅',t:'ログインスタンプ',f:loginInfo},{i:'🍂',t:'おとなの もり',f:eldersView},...(stg().k==='final'?[{i:'🌲',t:'もりに はなす',s:'えらんだ ばしょで くらしはじめる',f:releaseMenu}]:[]),{i:'👌',t:'とじる'}]);
   save();
 }
