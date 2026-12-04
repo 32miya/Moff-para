@@ -246,6 +246,8 @@ div.gImg{margin:8px auto 4px}
 .ftC.now{border-color:#7b5bb5;background:#f4efff}
 .ftC.side::after{content:'→';position:absolute;right:-26px;top:40%;font-size:20px;font-weight:900;color:#c99a63}
 .ftC.down::after{content:'⬇';position:absolute;left:28px;bottom:-28px;font-size:18px;color:#d0427a}
+.ftH{font-size:11px;font-weight:900;color:#5a8a3a;text-align:center;background:#eef7e4;border-radius:8px;padding:2px 6px}
+.ftGenL{font-size:10px;font-weight:900;color:#8a5a33;align-self:center;text-align:center;line-height:1.15}
 .ftG{font-size:10px;font-weight:800;color:#8a5a33}
 .ftRow{display:flex;align-items:center;gap:8px;background:#fff;border:2px solid #e2c9a6;border-radius:12px;padding:6px 10px}
 .ftRow.now{border-color:#7b5bb5;background:#f4efff}
@@ -715,7 +717,7 @@ try{soundOn=localStorage.getItem('mofupara_snd')!=='0'}catch(e){}
 function load(){try{const t=localStorage.getItem(KEY);if(!t)return null;const s=JSON.parse(t);if(s.stage==null)return null;return migrate(s)}catch(e){return null}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(typeof publishSoon==='function')publishSoon()}
 function migrate(s){
-  s.hue??=0;s.colors??=[];s.gen??=1;s.ancestors??=[];s.friends??={};s.lastVisit??=Date.now();
+  s.hue??=0;s.colors??=[];s.gen??=1;s.ancestors??=[];if(!s.genFix){s.genFix=1;const SP=['しんでしまった','いえで','ひとりだち','もりへ'];let d=1;for(let i=s.ancestors.length-1;i>=0;i--){const p=s.ancestors[i]?.partner;if(p&&!SP.includes(p))d++;else break}s.gen=d}s.friends??={};s.lastVisit??=Date.now();
   s.field??='forest';s.yarn??=0;s.inv??={};s.owned??=[];s.placed??=[];s.weight??=STAGES[s.stage].w;
   s.disc??=0;s.sick??=0;s.sickMin??=0;s.zeroMin??=0;s.call??=null;s.lastHunt??=0;s.lifeEnd??=null;
   netMig(s);
@@ -726,7 +728,7 @@ function migrate(s){
 }
 function newPet(name,o={}){const n=Date.now();
   // せだいが かわったら、ほかの モフとの ハートは 0 に もどす（ともだちの つながりは のこす）
-  if(o&&o.gen>1){if(o.friends)for(const k in o.friends)o.friends[k]=0;if(o.net?.friends)for(const k in o.net.friends)if(o.net.friends[k])o.net.friends[k].love=0}
+  if(o&&o.ancestors?.length){if(o.friends)for(const k in o.friends)o.friends[k]=0;if(o.net?.friends)for(const k in o.net.friends)if(o.net.friends[k])o.net.friends[k].love=0}
 const inh=S&&Math.random()<.4?S.pers:null;const r=migrate({hue:randomColor(),rainbow:Math.random()<RAINBOW_RATE,...o,name,born:n,last:n,hunger:80,mood:80,clean:100,energy:90,lights:true,sleeping:false,care:0,fluffs:[],acorns:o.acorns??0,snacks:0,snackDay:'',stage:0,form:null,seen:o.seen??['egg'],weight:5,visitor:null,lastVisit:n,disc:0,sick:0,call:null,lifeEnd:null,stats:null,ver:2,child:null,teen:null,mark:null,weakMin:0,pers:null,known:{},digest:[],persRolled:0});if(inh)r.pers=inh;return r}
 
 const clamp=v=>Math.max(0,Math.min(100,v));
@@ -907,7 +909,7 @@ function ending(kind){
     life?`<img class="evoImg" id="endImg" alt=""><b>${esc(S.name)}</b> は りっぱな ${curName()} に なって、<br>もりの おくへ たびだっていった。<br><br>あとには ちいさな <b>もふもふの玉</b> が のこされていたよ。`
         :`<img class="evoImg" id="endImg" alt="" style="opacity:.35"><b>${esc(S.name)}</b> は ${S.sickMin>=720?'びょうきが つらくて':'おなかも すいて さみしくて'}、<br>ロッジを でていってしまった…<br><br>しばらくして、もりの どうぶつが あたらしい <b>もふもふの玉</b> を とどけてくれた。`,
     [{i:'🧶',t:'あたらしい 玉を そだてる',f:()=>{
-      const keep={seen:S.seen,colors:S.colors,acorns:S.acorns,friends:S.friends,gen:S.gen+1,hue,rainbow,ancestors:[...S.ancestors,old],field:S.field,yarn:S.yarn,inv:S.inv,owned:S.owned,placed:S.placed,net:S.net,released:S.released,partsSeen:S.partsSeen,wearOwned:S.wearOwned,genes:S.__g};
+      const keep={seen:S.seen,colors:S.colors,acorns:S.acorns,friends:S.friends,gen:1,hue,rainbow,ancestors:[...S.ancestors,old],field:S.field,yarn:S.yarn,inv:S.inv,owned:S.owned,placed:S.placed,net:S.net,released:S.released,partsSeen:S.partsSeen,wearOwned:S.wearOwned,genes:S.__g};
       const nm=S.name; S=newPet(nm,keep); save(); render(); closeMenu(); setTimeout(()=>{wobble();speak('…ころん',1500)},600); openRename(true);
     }}],'end');
   setImg($('#endImg'),IMG[curKey()],S.hue);
@@ -932,7 +934,7 @@ function deathScreen(){
        menu('おばけに なって…',`<img class="evoImg" id="ghostImg" alt="" style="animation:ghostUp 3s ease-in-out infinite">おはなを そなえると、<br><b>${esc(S.name)}</b> は おばけに なって<br>そっと てを ふってくれた。<br><br><small>こんどは いっぱい おせわしてあげてね</small>`,
         [{i:'🧶',t:'あたらしい 玉を むかえる',f:()=>{
           if(!S.seen.includes('ghost'))S.seen.push('ghost');
-          const keep={seen:S.seen,colors:S.colors,acorns:S.acorns,friends:S.friends,gen:S.gen+1,hue:randomColor(),rainbow:Math.random()<RAINBOW_RATE,ancestors:[...S.ancestors,old],field:S.field,yarn:S.yarn,inv:S.inv,owned:S.owned,placed:S.placed,net:S.net,released:S.released,partsSeen:S.partsSeen,wearOwned:S.wearOwned,genes:S.__g};
+          const keep={seen:S.seen,colors:S.colors,acorns:S.acorns,friends:S.friends,gen:1,hue:randomColor(),rainbow:Math.random()<RAINBOW_RATE,ancestors:[...S.ancestors,old],field:S.field,yarn:S.yarn,inv:S.inv,owned:S.owned,placed:S.placed,net:S.net,released:S.released,partsSeen:S.partsSeen,wearOwned:S.wearOwned,genes:S.__g};
           S=newPet(S.name,keep);evoBusy=false;save();render();closeMenu();setTimeout(()=>{wobble();speak('…ころん',1500)},600);openRename(true);
         }}],'end');
        setImg($('#ghostImg'),IMG.ghost,old.hue);
@@ -1516,9 +1518,9 @@ function netMig(s){s.net??={};const n=s.net;n.pid??=('p'+Date.now().toString(36)
 
 /* ---------- 公開プロフィール ---------- */
 let pubT=0,pubTimer=null;
-function profile(){return{dead:!!S.dead,pid:N().pid,name:ngClean(S.name),code:NET.code,stage:S.stage,key:curKey(),hue:S.hue,rainbow:!!S.rainbow,field:S.field,gen:S.gen,maxGen:S.gen,placed:S.placed.slice(0,12),adult:stg().k==='final',form:S.form||'',zukan:S.seen.length,genes:S.genes||null,wear:S.wear||{},bestCatch:N().bestCatch||0,sleeping:!!S.sleeping}}
+function profile(){return{dead:!!S.dead,pid:N().pid,name:ngClean(S.name),code:NET.code,stage:S.stage,key:curKey(),hue:S.hue,rainbow:!!S.rainbow,field:S.field,gen:S.gen,life:(S.ancestors||[]).length+1,maxGen:S.gen,placed:S.placed.slice(0,12),adult:stg().k==='final',form:S.form||'',zukan:S.seen.length,genes:S.genes||null,wear:S.wear||{},bestCatch:N().bestCatch||0,sleeping:!!S.sleeping}}
 let pubSig='';
-function publishSoon(force){if(!NET.ready||!S)return;const now=Date.now();const sig=[!!S.dead,curKey(),S.hue,S.rainbow,S.field,S.placed.join(),S.name,S.gen,S.sleeping,JSON.stringify(S.genes),JSON.stringify(S.wear)].join('|');if(sig!==pubSig){pubSig=sig;force=true}clearTimeout(pubTimer);if(force||now-pubT>60000){pubT=now;NET.publish(profile()).catch(e=>console.warn(e))}else pubTimer=setTimeout(()=>publishSoon(true),60000-(now-pubT))}
+function publishSoon(force){if(!NET.ready||!S)return;const now=Date.now();const sig=[!!S.dead,(S.ancestors||[]).length,curKey(),S.hue,S.rainbow,S.field,S.placed.join(),S.name,S.gen,S.sleeping,JSON.stringify(S.genes),JSON.stringify(S.wear)].join('|');if(sig!==pubSig){pubSig=sig;force=true}clearTimeout(pubTimer);if(force||now-pubT>60000){pubT=now;NET.publish(profile()).catch(e=>console.warn(e))}else pubTimer=setTimeout(()=>publishSoon(true),60000-(now-pubT))}
 let evBuf=0,evTimer=null;
 function gainAcorn(n){S.acorns+=n;S.stats.acorn=(S.stats.acorn||0)+n;N().evMine[weekId()]=(N().evMine[weekId()]||0)+n;evBuf+=n;if(NET.ready&&!evTimer)evTimer=setTimeout(()=>{const b=Math.min(60,evBuf);evBuf=0;evTimer=null;NET.eventAdd(weekId(),b).catch(()=>{})},20000)}
 function diary(t){N().diary.unshift({t,at:Date.now()});N().diary=N().diary.slice(0,40)}
@@ -1724,9 +1726,9 @@ function friends(){
 }
 // あいての モフが かわった（しんで うまれかわった・せだいが かわった）ら、こちらの ハートも 0 に もどす
 function friendSeen(f,p){if(!f||!p)return false;let ch=false;
-  const changed=(f.dead&&!p.dead)||(f.pgen!=null&&p.gen!=null&&p.gen!==f.pgen);
+  const changed=(f.dead&&!p.dead)||(p.life!=null?(f.plife!=null&&p.life!==f.plife):(f.pgen!=null&&p.gen!=null&&p.gen!==f.pgen));
   if(changed&&(f.love||0)>0){f.love=0;ch=true;toast(`🥚 ${ngClean(p.name||f.name)} は あたらしい モフに なったよ（ハート 0 から）`)}
-  if(p.gen!=null&&p.gen!==f.pgen){f.pgen=p.gen;ch=true}return ch}
+  if(p.gen!=null&&p.gen!==f.pgen){f.pgen=p.gen;ch=true}if(p.life!=null&&p.life!==f.plife){f.plife=p.life;ch=true}return ch}
 async function refreshFriendStatus(){
   const ids=Object.keys(N().friends).slice(0,30);let ch=false;
   await Promise.all(ids.map(async u=>{let p=null;try{p=await Promise.race([NET.getProfile(u),new Promise(r=>setTimeout(()=>r(undefined),6000))])}catch(e){}
@@ -2210,7 +2212,7 @@ function doRelease(field){
   const old={name:S.name,form:S.form,genes:S.genes,key:curKey(),hue:S.hue,rainbow:!!S.rainbow,gen:S.gen,partner:'もりへ'};
   const hue=Math.round(((S.hue+rnd(-20,20))%360+360)%360), rainbow=Math.random()<(S.rainbow?0.3:RAINBOW_RATE);
   diary(`${S.name} を ${FIELDS[field].n} に はなした`);
-  const keep={seen:S.seen,colors:S.colors,acorns:S.acorns,friends:S.friends,gen:S.gen+1,hue,rainbow,ancestors:[...S.ancestors,old],field:S.field,yarn:S.yarn,inv:S.inv,owned:S.owned,placed:S.placed,net:S.net,released:S.released};
+  const keep={seen:S.seen,colors:S.colors,acorns:S.acorns,friends:S.friends,gen:1,hue,rainbow,ancestors:[...S.ancestors,old],field:S.field,yarn:S.yarn,inv:S.inv,owned:S.owned,placed:S.placed,net:S.net,released:S.released};
   S=newPet(S.name,keep);save();setZoom(0);render();
   setTimeout(()=>{menu('🧶 あたらしい 玉が とどいた',`<img class="evoImg" id="relEgg" alt="">${esc(old.name)} が のこした けだまから、あたらしい <b>もふもふの玉</b> が とどいたよ`,[{i:'🧶',t:'そだてる',f:()=>{setZoom(2);openRename(true)}}]);setImg($('#relEgg'),IMG.egg,hue)},800);
 }
@@ -2375,16 +2377,18 @@ function familyTree(){
   const A=S.ancestors||[],SP=['しんでしまった','いえで','ひとりだち','もりへ'];
   const isMix=a=>!!a.partner&&!SP.includes(a.partner);
   const tag=a=>a.partner==='しんでしまった'?'🪦 おほしさまに':a.partner==='いえで'?'🧳 いえで':a.partner==='ひとりだち'?'🌄 ひとりだち':a.partner==='もりへ'?'🌲 もりへ':'🧶 みっくちゅ';
-  // みっくちゅ → こどもは したの だんへ ／ それいがい → おなじ だんの みぎへ
-  let r=0,c=0,maxC=0;const cells=[];
-  A.forEach((a,i)=>{cells.push({a,i,r,c,kind:isMix(a)?'down':'side'});if(isMix(a))r++;else c++;maxC=Math.max(maxC,c)});
-  cells.push({now:true,r,c});maxC=Math.max(maxC,c);
-  const html=cells.map(x=>{const pos=`grid-row:${x.r+1};grid-column:${x.c+1}`;
-    if(x.now)return `<div class="ftC now" style="${pos}"><div class="ftPair"><div class="ftM"><div class="ftImg" id="ftNow"></div><small>${esc(S.name)}</small></div></div><div class="ftTag">⭐ いま</div><div class="ftG">${S.gen}だいめ</div></div>`;
+  // よこ＝べつの かけい（ちは つながらない・みんな 1だいめ から）／ たて＝みっくちゅで うまれた こども
+  let r=0,c=0,maxC=0,maxR=0;const cells=[];
+  A.forEach((a,i)=>{cells.push({a,i,r,c,kind:isMix(a)?'down':'end'});if(isMix(a))r++;else{c++;r=0}maxC=Math.max(maxC,c);maxR=Math.max(maxR,r)});
+  cells.push({now:true,r,c});
+  const P=(r,c)=>`grid-row:${r+2};grid-column:${c+2}`;
+  let html='';for(let k=0;k<=maxC;k++)html+=`<div class="ftH" style="grid-row:1;grid-column:${k+2}">🌱 かけい ${k+1}</div>`;
+  for(let k=0;k<=maxR;k++)html+=`<div class="ftGenL" style="grid-row:${k+2};grid-column:1">${k+1}<br>だい<br>め</div>`;
+  html+=cells.map(x=>{const pos=P(x.r,x.c);
+    if(x.now)return `<div class="ftC now" style="${pos}"><div class="ftPair"><div class="ftM"><div class="ftImg" id="ftNow"></div><small>${esc(S.name)}</small></div></div><div class="ftTag">⭐ いま</div><div class="ftG">${x.r+1}だいめ</div></div>`;
     const a=x.a,i=x.i;
-    return `<div class="ftC ${x.kind}" style="${pos}"><div class="ftPair"><div class="ftM"><div class="ftImg" data-a="${i}"></div><small>${esc(a.name)}</small></div>${x.kind==='down'?`<b class="ftX">×</b><div class="ftM"><div class="ftImg" data-p="${i}"></div><small>${esc(a.partner)}</small></div>`:''}</div><div class="ftTag">${tag(a)}</div><div class="ftG">${a.gen}だいめ</div></div>`}).join('');
-  const rows=r+1;
-  menu('🌳 かけいず',`<div class="ftScroll"><div class="ftGrid" style="grid-template-columns:repeat(${maxC+1},max-content);grid-template-rows:repeat(${rows},auto)">${html}</div></div><small>→ は つぎの モフへ（こどもでは ない）、⬇ は みっくちゅで うまれた こども</small>${A.length?'':'<br><small>みっくちゅを すると かけいずが したへ のびていくよ</small>'}`,
+    return `<div class="ftC ${x.kind}" style="${pos}"><div class="ftPair"><div class="ftM"><div class="ftImg" data-a="${i}"></div><small>${esc(a.name)}</small></div>${x.kind==='down'?`<b class="ftX">×</b><div class="ftM"><div class="ftImg" data-p="${i}"></div><small>${esc(a.partner)}</small></div>`:''}</div><div class="ftTag">${tag(a)}</div><div class="ftG">${x.r+1}だいめ</div></div>`}).join('');
+  menu('🌳 かけいず',`<div class="ftScroll"><div class="ftGrid" style="grid-template-columns:auto repeat(${maxC+1},max-content);grid-template-rows:auto repeat(${maxR+1},auto)">${html}</div></div><small>⬇ は みっくちゅで うまれた こども。よこの かけいとは ちが つながっていないよ</small>${A.length?'':'<br><small>みっくちゅを すると かけいずが したへ のびていくよ</small>'}`,
     [{i:'🧬',t:'ごせんぞの パーツずかん',f:partsZukan},{i:'👌',t:'とじる'}]);
   const look=a=>({key:a.key||(FINALS[a.form]?'f_'+a.form:'kids'),hue:a.hue||0,rainbow:a.rainbow,genes:a.genes,stage:6});
   document.querySelectorAll('#menuText [data-a]').forEach(el=>drawMofu(el,look(A[+el.dataset.a])));
