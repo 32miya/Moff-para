@@ -1548,12 +1548,12 @@ function onInbox(list){
   updMail();
 }
 function pending(){return INBOX.filter(m=>['friendReq','breedReq','invite','death'].includes(m.type)&&!N().handled.includes(m.id)&&!(m.type==='invite'&&Date.now()-m.at>5*MIN))}
-function updMail(){const n=pending().length+(N().birthQ||[]).length;const e=$('#mail');if(!e)return;e.style.display=NET.ready?'inline':'none';e.textContent=n?`📬${n}`:'📭'}
+function updMail(){const n=pending().length+(N().birthQ||[]).length+(UPD.v?1:0);const e=$('#mail');if(!e)return;e.style.display=NET.ready?'inline':'none';e.textContent=n?`📬${n}`:'📭'}
 function mailbox(){
   if(!netOk())return;
   const desc=m=>{const fn=ngClean(m.fromName||'だれか');return({friendReq:`🤝 ${fn} から ともだち しんせい`,breedReq:`🧶 ${fn} から みっくちゅの おさそい`,invite:m.kind==='date'?`💕 ${fn} から デートの おさそい`:`🎮 ${fn} から「${GAME_N[m.game]||'ゲーム'}」の おさそい`,visit:`🐾 ${fn} が あそびにきた${m.stamp?'「'+esc(m.stamp)+'」':''}`,letter:`💌 ${fn}「${esc(m.stamp)}」`,gift:`🎁 ${fn} から ${giftName(m.item)}`,friendOk:`🤝 ${fn} と ともだちに なった`,like:`👍 ${fn} が いいね`,breedRes:`🧶 ${fn} と みっくちゅ`,unfriend:`👋 ${fn}`,death:`🕊 ${fn} から かなしい おしらせ`})[m.type]||m.type};
   const pend=pending();
-  const opts=[...(N().birthQ||[]).map(m=>({i:'🎉',t:`🎉 ${ngClean(m.fromName||'だれか')} から うれしい おしらせ`,s:'タップして よむ',f:()=>readBirth(m)})),...pend.map(m=>m.type==='death'?{i:'🕊',t:desc(m),s:'タップして よむ',f:()=>readDeath(m)}:{i:'📩',t:desc(m),s:'タップして へんじ',f:()=>answerReq(m)})];
+  const opts=[...(UPD.v?[{i:'🆕',t:'🆕 ゲームが あたらしく なったよ',s:'ブラウザを こうしんしてね♪',f:updNotice}]:[]),...(N().birthQ||[]).map(m=>({i:'🎉',t:`🎉 ${ngClean(m.fromName||'だれか')} から うれしい おしらせ`,s:'タップして よむ',f:()=>readBirth(m)})),...pend.map(m=>m.type==='death'?{i:'🕊',t:desc(m),s:'タップして よむ',f:()=>readDeath(m)}:{i:'📩',t:desc(m),s:'タップして へんじ',f:()=>answerReq(m)})];
   const log=INBOX.filter(m=>!pend.includes(m)).slice(0,15).map(m=>`<div class="fl" style="font-size:12px">${desc(m)}<small style="margin-left:auto;font-size:10px">${new Date(m.at).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'})}</small></div>`).join('');
   menu('📬 ゆうびんばこ',(opts.length?'':'<p>へんじが ひつような おてがみは ないよ</p>')+(log?'<div class="menuScroll" style="max-height:34vh;display:block">'+log+'</div>':''),[...opts,{i:'🗑',t:'よんだ おてがみを けす',f:()=>{INBOX.filter(m=>N().handled.includes(m.id)).forEach(m=>NET.delMsg(m.id));toast('けしたよ')}},{i:'👌',t:'とじる'}]);
 }
@@ -2100,6 +2100,15 @@ async function netStart(){
   afterNetStart();
   setInterval(()=>publishSoon(),60000);
 }
+
+// ゲームが こうしんされたら ゆうびんばこで おしらせ（version.json を みる）
+const BUILD='20261204221203';const UPD={v:null,note:'',told:false};
+function updNotice(){menu('🆕 あたらしい おしらせ',`ゲームが あたらしく なったよ！<br><b>ブラウザを こうしん</b>してね♪${UPD.note?`<br><br><small>${esc(UPD.note)}</small>`:''}<br><small>（データは そのまま だいじょうぶ）</small>`,
+  [{i:'🔄',t:'いま こうしんする',f:()=>{try{save()}catch(e){}location.reload()}},{i:'⏰',t:'あとで'}])}
+async function checkUpdate(){if(BUILD.startsWith('__')||!/^https?:/.test(location.protocol))return;
+  try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
+    if(j.v&&j.v!==BUILD){UPD.v=j.v;UPD.note=j.note||'';updMail();if(!UPD.told){UPD.told=true;toast(NET.ready?'🆕 ゲームが あたらしく なったよ！📬を みてね':'🆕 ゲームが あたらしく なったよ！ブラウザを こうしんしてね♪')}}}catch(e){}}
+setTimeout(checkUpdate,8000);setInterval(checkUpdate,10*60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 
 /* ================= ひきつぎ・バックアップ ================= */
 const genTCode=()=>Array.from({length:10},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)]).join('');
