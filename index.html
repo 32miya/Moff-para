@@ -830,15 +830,20 @@ function decideTeen(){
   if(S.field==='sky')sc.angel+=5;if(S.field==='forest')sc.king+=5;if(S.field==='lake')sc.wizard+=5;
   return Object.entries(sc).sort((a,b)=>b[1]-a[1])[0][0];
 }
+// わかものの あいだに みたした じかん・きせつの じょうけんを きろく（しんかの しゅんかん じゃなくても OK）
+function metNow(){const n=new Date(),h=n.getHours(),m=n.getMonth()+1,sz=evSeason(n),night=h>=19||h<5;
+  return {yurei:h<3,tsuki:night,penguin:S.field==='lake'&&(m===12||m<=2),mochi:m===1,flame:m>=6&&m<=8,tsukiyo:isFullMoon(n)&&night,xtree:sz==='xmas',pumpkin:sz==='halloween',hanabi:sz==='summer'&&m===8,snow:m===12||m<=2,sakura:m>=3&&m<=5}}
+function noteMet(){if(document.hidden||S.dead||S.sleeping||stg().k!=='teen')return;const now=metNow();S.met??={};for(const k in now)if(now[k])S.met[k]=1}
+function met(k){return !!(S.met?.[k]||metNow()[k])}
 function decideFinal(){
   const d=delta(), m=new Date().getMonth()+1, to=TEENS[S.teen||'angel'].to;
   if(S.teen==='devil')return (d.neglect>=600||d.miss>=8)?'dark':(S.disc>=70&&d.miss<=1?'ninja':'devil');
   if(d.miss>=8||d.neglect>=900)return 'devil';
   if(to.includes('gold')&&d.neglect<60&&d.miss<=1&&S.disc>=60&&d.care>=120)return 'gold';
   {const g=S.genes||{},h=new Date().getHours(),P=S.pers;
-   const sp=[['yurei',h<3,9],['nekomata',g.ear===0&&(g.tail===4||d.night>=120),8],['kyubi',g.tail===1&&(S.gen||1)>=3,8],['dragon',g.tail===3,6],['tsuki',g.ear===1&&(h>=19||h<5),6],
-     ['penguin',S.field==='lake'&&(m===12||m<=2),5],['mochi',P==='nonbiri'&&(m===1||d.pet+d.feed>=40),5],['cake',P==='kuishinbo'&&d.snack>=8,5],['plush',P==='amaenbo'&&d.pet>=25,5],
-     ['lion',P==='genki'&&d.play>=15,5],['flame',(m>=6&&m<=8)&&d.play>=20,5],['golem',g.horn>=0&&d.acorn>=20,5],['thunder',P==='wagamama'&&S.disc<40,6],['cactus',d.bath<=1&&d.neglect<60,4],['owl',d.info>=6&&d.night>=60,4],['toy',d.games>=12,4]].filter(x=>x[1]);
+   const sp=[['yurei',met('yurei'),9],['nekomata',g.ear===0&&(g.tail===4||d.night>=120),8],['kyubi',g.tail===1&&(S.gen||1)>=3,8],['dragon',g.tail===3,6],['tsuki',g.ear===1&&met('tsuki'),6],
+     ['penguin',met('penguin'),5],['mochi',P==='nonbiri'&&(met('mochi')||d.pet+d.feed>=40),5],['cake',P==='kuishinbo'&&d.snack>=8,5],['plush',P==='amaenbo'&&d.pet>=25,5],
+     ['lion',P==='genki'&&d.play>=15,5],['flame',met('flame')&&d.play>=20,5],['golem',g.horn>=0&&d.acorn>=20,5],['thunder',P==='wagamama'&&S.disc<40,6],['cactus',d.bath<=1&&d.neglect<60,4],['owl',d.info>=6&&d.night>=60,4],['toy',d.games>=12,4]].filter(x=>x[1]);
    if(sp.length&&Math.random()<.6)return sp.sort((a,b)=>b[2]-a[2])[0][0]}
   {const r=rareFinal(d);if(r)return r}
   const fm=S.fmin||{},tot=Object.values(fm).reduce((a,b)=>a+b,0);const main=Object.entries(fm).sort((a,b)=>b[1]-a[1])[0];
@@ -846,7 +851,7 @@ function decideFinal(){
     if(NEW_FIELDS[F]){const nf=newFieldForm(F,d);if(nf)return nf}
     const fs={lake:{mermaid:d.play*2,jelly:d.snack*3+d.info*2+np,lily:d.bath*2+d.pet},sky:{wing:d.play*2,cloud:d.bath+d.feed*.5+np,star:d.night*.2+5},forest:{kinoko:d.feed*1.5,donguri:d.acorn*1.2,koke:d.pet*1.2+np}}[F];
     if(fs)return Object.entries(fs).sort((a,b)=>b[1]-a[1])[0][0]}
-  const sc={king:d.acorn*1.2,knight:d.play*2+S.disc*.3,ninja:d.night*.15,wizard:d.snack*3+(S.weight>ideal()*1.3?15:0),cyber:d.info*2+d.games*3,angel:d.pet*1.2,snow:(m===12||m<=2)?30:0,sakura:(m>=3&&m<=5)?30:0,gold:0};
+  const sc={king:d.acorn*1.2,knight:d.play*2+S.disc*.3,ninja:d.night*.15,wizard:d.snack*3+(S.weight>ideal()*1.3?15:0),cyber:d.info*2+d.games*3,angel:d.pet*1.2,snow:met('snow')?30:0,sakura:met('sakura')?30:0,gold:0};
   const b=FIELDS[S.field].bonus;for(const k in b)sc[k]+=b[k];
   return Object.entries(sc).filter(([k])=>to.includes(k)).sort((a,b)=>b[1]-a[1])[0][0];
 }
@@ -855,7 +860,7 @@ function enterStage(){
   if(k==='child')S.child=decideChild();
   if(k==='teen')S.teen=decideTeen();
   if(k==='final'){addW(20);S.form=decideFinal();S.lifeEnd=S.born+stg().at+rnd(5,9)*DAY}
-  S.mark=snap();S.hinted=null;if(k==='baby')noteParts();if(k==='teen')S.fmin={};
+  S.mark=snap();S.hinted=null;if(k==='baby')noteParts();if(k==='teen'){S.fmin={};S.met={}}
   if(!S.seen.includes(curKey()))S.seen.push(curKey());
 }
 function checkEvolve(animate){
@@ -1775,7 +1780,7 @@ async function friendSheet(uid){
     {i:'😈',t:'いたずら',s:'らくがき・けだま・びっくりばこ',f:()=>prankMenu(uid,f.name)},
     {i:'💌',t:'スタンプを おくる',f:()=>stampMenu(uid,'letter')},
     {i:'🎮',t:'いっしょに あそぶ',s:'あいてが ゲームを ひらいている ときに',f:()=>inviteMenu(uid)},
-    ...(adult&&pAdult&&lv>=100?[{i:'🧶',t:'みっくちゅに さそう',s:'あいてが うけると 玉が うまれる',f:()=>{NET.send(uid,{type:'breedReq',fromName:ngClean(S.name),hue:S.hue,rainbow:!!S.rainbow,form:S.form,genes:S.genes});toast('🧶 おさそいを おくったよ')}}]:[{i:'🧶',t:'みっくちゅ',s:!p?'あいての じょうほうが よめなかった（もういちど ひらいてね）':!adult?'じぶんが おとなに なったら':!pAdult?'あいてが まだ おとなじゃないよ':`なかよし💗5つで できるよ（いま ${Math.floor(lv/20)}つ）`,dis:true}]),
+    ...(adult&&pAdult&&lv>=100?[{i:'🧶',t:'みっくちゅに さそう',s:'あいてが うけると 玉が うまれる',f:()=>{NET.send(uid,{type:'breedReq',fromName:ngClean(S.name),hue:S.hue,rainbow:!!S.rainbow,form:S.form,key:curKey(),genes:S.genes||{}});toast('🧶 おさそいを おくったよ')}}]:[{i:'🧶',t:'みっくちゅ',s:!p?'あいての じょうほうが よめなかった（もういちど ひらいてね）':!adult?'じぶんが おとなに なったら':!pAdult?'あいてが まだ おとなじゃないよ':`なかよし💗5つで できるよ（いま ${Math.floor(lv/20)}つ）`,dis:true}]),
     {i:'👋',t:'ともだちを やめる',f:()=>menu('ほんとうに やめる？',`${esc(f.name)} と ともだちを やめるよ`,[{i:'👋',t:'やめる',f:()=>{delete N().friends[uid];NET.send(uid,{type:'unfriend',fromName:ngClean(S.name)}).catch(()=>{});save();toast('ともだちを やめたよ')}},{i:'✖️',t:'もどる'}])},
     {i:'👌',t:'とじる'}]);
   if(p)drawMofu($('#fsImg'),p);
@@ -1848,9 +1853,9 @@ function resolveBreed(m){
   const hue=mixHue(S.hue,m.hue);
   const boost=S.owned.includes('rainbowobj')?.03:0;
   const rainbow=Math.random()<((S.rainbow||m.rainbow)?.3:RAINBOW_RATE+boost);
-  const res={type:'breedRes',ok,hue,rainbow,fromName:ngClean(S.name),partnerHue:S.hue,partnerGenes:S.genes};
+  const res={type:'breedRes',ok,hue,rainbow,fromName:ngClean(S.name),partnerHue:S.hue,partnerGenes:S.genes||{},partnerRainbow:!!S.rainbow,partnerKey:curKey()};
   NET.send(m.from,res).catch(()=>{});
-  applyBreedRes({...res,from:m.from,fromName:m.fromName,partnerHue:m.hue,partnerGenes:m.genes});
+  applyBreedRes({...res,from:m.from,fromName:m.fromName,partnerHue:m.hue,partnerGenes:m.genes,partnerRainbow:!!m.rainbow,partnerKey:m.key});
 }
 function applyBreedRes(m){
   const fn=ngClean(m.fromName||'ともだち');
@@ -1858,7 +1863,7 @@ function applyBreedRes(m){
     menu('あいしょうが わるかった…',`${fn} との みっくちゅに しっぱいして、<b>${esc(S.name)} の けが ボサボサ</b>に なっちゃった！<br><small>1にちで もとに もどるよ。なかよしを ふやして また ためしてね</small>`,[{i:'🌀',t:'しかたない…'}]);return}
   if(stg().k!=='final'){toast(`${fn} と みっくちゅ できなかった…`);return}
   diary(`${fn} と みっくちゅ した`);
-  breed({n:fn,hue:m.partnerHue??m.hue,id:null,genes:m.partnerGenes},{hue:m.hue,rainbow:!!m.rainbow});
+  breed({n:fn,hue:m.partnerHue??m.hue,id:null,genes:m.partnerGenes,rainbow:!!m.partnerRainbow,key:m.partnerKey},{hue:m.hue,rainbow:!!m.rainbow});
 }
 
 /* ---------- 通信ミニゲーム ---------- */
@@ -2102,7 +2107,7 @@ async function netStart(){
 }
 
 // ゲームが こうしんされたら ゆうびんばこで おしらせ（version.json を みる）
-const BUILD='20261204221203';const UPD={v:null,note:'',told:false};
+const BUILD='20261208004439';const UPD={v:null,note:'',told:false};
 function updNotice(){menu('🆕 あたらしい おしらせ',`ゲームが あたらしく なったよ！<br><b>ブラウザを こうしん</b>してね♪${UPD.note?`<br><br><small>${esc(UPD.note)}</small>`:''}<br><small>（データは そのまま だいじょうぶ）</small>`,
   [{i:'🔄',t:'いま こうしんする',f:()=>{try{save()}catch(e){}location.reload()}},{i:'⏰',t:'あとで'}])}
 async function checkUpdate(){if(BUILD.startsWith('__')||!/^https?:/.test(location.protocol))return;
@@ -2338,8 +2343,8 @@ function moonAge(d=new Date()){const syn=29.530588853,ref=Date.UTC(2000,0,6,18,1
 const isFullMoon=(d=new Date())=>{const a=moonAge(d);return a>13.8&&a<15.8};
 function rareFinal(d){
   const h=new Date().getHours(),night=h>=19||h<5,sz=evSeason();
-  const c=[['niji',!!S.rr,20],['tsukiyo',isFullMoon()&&night,18],['yume',(S.placed||[]).some(p=>(p.id||p)==='merry')&&d.play>=10,12],
-    ['xtree',sz==='xmas',9],['pumpkin',sz==='halloween',9],['hanabi',sz==='summer'&&new Date().getMonth()===7,9]].filter(x=>x[1]&&hasImg('f_'+x[0]));
+  const c=[['niji',!!S.rr,20],['tsukiyo',met('tsukiyo'),18],['yume',(S.placed||[]).some(p=>(p.id||p)==='merry')&&d.play>=10,12],
+    ['xtree',met('xtree'),9],['pumpkin',met('pumpkin'),9],['hanabi',met('hanabi'),9]].filter(x=>x[1]&&hasImg('f_'+x[0]));
   if(!c.length)return null;c.sort((a,b)=>b[2]-a[2]);const top=c[0];
   return (top[0]==='niji'||top[0]==='tsukiyo'||Math.random()<.65)?top[0]:null;
 }
@@ -2652,7 +2657,7 @@ let lastCall=null;
 function tick(){
   if(S.dead){render();return}
   checkDaycare();if(S.daycare){save();return}
-  simulate(Date.now());checkEvolve(true);checkVisitor();checkEnd();checkHint();checkParent();checkParentLetters();tickPranks();if(weakLv()>=2&&!S.sleeping&&Math.random()<.3)beep([1047,784,1047]);
+  simulate(Date.now());noteMet();checkEvolve(true);checkVisitor();checkEnd();checkHint();checkParent();checkParentLetters();tickPranks();if(weakLv()>=2&&!S.sleeping&&Math.random()<.3)beep([1047,784,1047]);
   if(S.call&&!lastCall)beep([880,1175,880]);lastCall=S.call;
   save();render();
 }
@@ -2712,7 +2717,7 @@ $('#dbgWeak').onclick=()=>{if(isEgg())return;S.weakMin=S.weakMin<120?130:S.weakM
 $('#dbgAcorn').onclick=()=>{S.acorns+=30;S.yarn+=10;save();render();toast('🌰 +30 🧶 +10')};
 $('#dbgReset').onclick=()=>{if($('#dbgReset').dataset.ok){try{localStorage.removeItem(KEY)}catch(e){}location.reload()}else{$('#dbgReset').dataset.ok=1;$('#dbgReset').textContent='🗑 もういちど おすと けす'}};
 fitTall($('#mofu'),$('#mofuBody'),[$('#lookB'),$('#look')],()=>curKey());
-window.__mofu={gameShell,gameCatch,gameLR,playMenu,gameHL,healthLine,refreshFriendStatus,simulate,light,wakeUp,bedHours,applyPrank,tickPranks,renderPranks,bloodDepth,inheritGenes,randGenes,breed,parentSnap,farewell,farewellAsk,checkParent,checkParentLetters,eldersView,ELD,renderParent,newPet,NET,plaza,checkLogin,loginInfo,BIG,LG,decideFinal,FIELDS,TEENS,FINALS,get S(){return S},pickup,doRelease,startTutorial,cloudBackup,NET,friends,mailbox,plaza,visit,eventMenu,set S(v){S=v},checkEvolve,zukan,setFace,spawnVisitor,openGuest,setZoom,tick,render,drawMofu,familyTree,partsZukan,addW,awayDiary,awaySnap,applyPrank,diaryList,info,feed,season:evSeason,rivalList,recordRival};
+window.__mofu={noteMet,gameShell,gameCatch,gameLR,playMenu,gameHL,healthLine,refreshFriendStatus,simulate,light,wakeUp,bedHours,applyPrank,tickPranks,renderPranks,bloodDepth,inheritGenes,randGenes,breed,parentSnap,farewell,farewellAsk,checkParent,checkParentLetters,eldersView,ELD,renderParent,newPet,NET,plaza,checkLogin,loginInfo,BIG,LG,decideFinal,FIELDS,TEENS,FINALS,get S(){return S},pickup,doRelease,startTutorial,cloudBackup,NET,friends,mailbox,plaza,visit,eventMenu,set S(v){S=v},checkEvolve,zukan,setFace,spawnVisitor,openGuest,setZoom,tick,render,drawMofu,familyTree,partsZukan,addW,awayDiary,awaySnap,applyPrank,diaryList,info,feed,season:evSeason,rivalList,recordRival};
 titleScreen();
 }
 
